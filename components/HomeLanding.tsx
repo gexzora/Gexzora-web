@@ -306,7 +306,7 @@ export default function HomeLanding() {
           {marqueeItems.map((item, idx) => (
             <Link
               key={`${item.symbol}-${idx}`}
-              href={`/terminal?ticker=${item.symbol}`}
+              href={`/classic?ticker=${item.symbol}`}
               className="flex items-center gap-2.5 text-slate-300 transition hover:text-white"
             >
               <span className="font-bold text-white">{item.symbol}</span>

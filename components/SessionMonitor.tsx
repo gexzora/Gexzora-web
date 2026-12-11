@@ -494,43 +494,53 @@ export default function SessionMonitor() {
           </div>
         )}
 
-        {/* Plain-English Action Summary */}
-        {plain && (
+        {/* Compact Single-Line Action Strip */}
+        {plain && model && (
           <div
-            className={`mb-4 rounded-2xl border px-5 py-4 ${
+            className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
               plain.tone === "calm"
-                ? "border-emerald-500/30 bg-emerald-500/[0.07]"
+                ? "border-emerald-500/30 bg-emerald-500/[0.08]"
                 : plain.tone === "fast"
-                ? "border-rose-500/30 bg-rose-500/[0.07]"
-                : "border-slate-500/30 bg-slate-500/[0.07]"
+                ? "border-rose-500/35 bg-rose-500/[0.08]"
+                : "border-slate-500/30 bg-slate-500/[0.08]"
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                Right now, in plain words
-              </div>
-              <button
-                type="button"
-                onClick={() => setGuideOpen(true)}
-                className="text-xs font-semibold text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-200"
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                  plain.tone === "calm"
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : plain.tone === "fast"
+                    ? "bg-rose-500/20 text-rose-300"
+                    : "bg-slate-500/20 text-slate-300"
+                }`}
               >
-                Open full Session Monitor Guide →
-              </button>
+                {plain.tone === "calm"
+                  ? "CALM RANGE"
+                  : plain.tone === "fast"
+                  ? "FAST MARKET"
+                  : "FLIP ZONE"}
+              </span>
+              <span className="font-semibold text-white">{plain.action}</span>
+              <span className="hidden text-slate-500 md:inline">•</span>
+              <span className="hidden font-mono text-[11px] text-slate-300 md:inline">
+                Δ vs ZG: {signed(model.regime.delta)} pts • Flow:{" "}
+                <strong className="text-white">
+                  {FLOW_STYLE[model.flow.signal].label}
+                </strong>
+                {model.flow.focusStrike
+                  ? ` @ ${fmtLevel(model.flow.focusStrike)}`
+                  : ""}
+              </span>
             </div>
-            <div className="mt-1 text-xl font-bold text-white">
-              {plain.headline}
-            </div>
-            <div className="mt-1 text-[15px] font-medium text-slate-100">
-              {plain.action}
-            </div>
-            <ul className="mt-3 grid gap-x-6 gap-y-1 text-[13.5px] text-slate-300 md:grid-cols-2">
-              {plain.points.map((t, i) => (
-                <li key={i} className="flex gap-2">
-                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500" />
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="shrink-0 font-mono text-[11px] font-semibold text-emerald-300 hover:text-emerald-200"
+            >
+              Guide →
+            </button>
           </div>
         )}
 
