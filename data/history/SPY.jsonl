@@ -1,0 +1,4 @@
+{"timestamp":1796887456,"timeLabel":"12:54:16","dateLabel":"2026-12-10","ticker":"SPY","spot":724.59,"zeroGamma":722.59,"callWall":725,"putWall":721,"sumGexVol":35321.935,"sumGexOi":172.057,"source":"LIVE_GEXBOT"}
+{"timestamp":1796911651,"timeLabel":"19:37:31","dateLabel":"2026-12-10","ticker":"SPY","spot":603.31,"zeroGamma":589.5,"callWall":605,"putWall":600,"sumGexVol":894480,"sumGexOi":691048,"source":"DEMO_SIMULATED"}
+{"timestamp":1796911813,"timeLabel":"19:40:13","dateLabel":"2026-12-10","ticker":"SPY","spot":720.42,"zeroGamma":0,"callWall":0,"putWall":0,"sumGexVol":0,"sumGexOi":-1157.138,"source":"LIVE_GEXBOT"}
+{"timestamp":1796925003,"timeLabel":"23:20:03","dateLabel":"2026-12-10","ticker":"SPY","spot":708.1,"zeroGamma":714.32,"callWall":716,"putWall":710,"sumGexVol":-45499.216,"sumGexOi":-12674.574,"source":"LIVE_GEXBOT"}

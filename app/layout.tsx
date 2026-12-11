@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jbmono",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-grotesk",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "GEXZORA | Institutional Gamma Exposure & Options Terminal",
+  description:
+    "Real-time Gamma Exposure (GEX), Dealer Walls, Zero Gamma Flip, Intraday Hedging Flow, and Options Greeks Terminal powered by GEXBot.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`dark ${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable}`}
+    >
+      <body className="min-h-screen bg-[#040508] font-sans text-[#dce3ee] antialiased selection:bg-[#1d9bf0]/30 selection:text-sky-100">
+        {children}
+      </body>
+    </html>
+  );
+}
