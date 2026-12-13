@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
-import type { DeskSnapshot, Playbook } from "@/lib/monitor-logic";
+import React from "react";
+import type { Playbook } from "@/lib/monitor-logic";
 
 function PanelCard({
   title,
@@ -126,112 +125,5 @@ export function PlaybookSection({ playbook }: { playbook: Playbook }) {
         )}
       </PanelCard>
     </div>
-  );
-}
-
-type DeskResponse = {
-  note: string;
-  source: "ai" | "rules";
-  generatedAt: number;
-  cooldownUntil: number | null;
-};
-
-/** One-line AI desk note. The model only ever sees the rule engine's snapshot. */
-export function DeskNoteCard({ snapshot }: { snapshot: DeskSnapshot | null }) {
-  const [res, setRes] = useState<DeskResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const lastSentRef = useRef<DeskSnapshot | null>(null);
-
-  const cooldownLeft =
-    res?.cooldownUntil && res.cooldownUntil > now
-      ? Math.ceil((res.cooldownUntil - now) / 1000)
-      : 0;
-
-  useEffect(() => {
-    if (cooldownLeft <= 0) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [cooldownLeft]);
-
-  const generate = async () => {
-    if (!snapshot || loading || cooldownLeft > 0) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const r = await fetch("/api/monitor/desk-note", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          snapshot,
-          previous: lastSentRef.current,
-        }),
-        cache: "no-store",
-      });
-      const data = await r.json();
-      if (!r.ok) {
-        setError(data.error || "Desk note unavailable");
-        return;
-      }
-      lastSentRef.current = snapshot;
-      setRes(data as DeskResponse);
-      setNow(Date.now());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Network error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const mm = Math.floor(cooldownLeft / 60);
-  const ss = String(cooldownLeft % 60).padStart(2, "0");
-
-  return (
-    <PanelCard
-      title="AI Desk Note"
-      className="mb-4"
-      right={
-        res ? (
-          <span className="font-mono text-[10px] text-slate-500">
-            {res.source === "ai" ? "AI · describes engine" : "rules headline"}
-          </span>
-        ) : null
-      }
-    >
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="min-w-0 flex-1 text-[16px] leading-relaxed text-slate-100">
-          {res ? (
-            res.note
-          ) : (
-            <span className="text-slate-500">
-              Tap generate for a one-line re-orientation on the current state.
-            </span>
-          )}
-        </p>
-        <div className="flex shrink-0 flex-col items-start gap-1.5 md:items-end">
-          <button
-            type="button"
-            onClick={generate}
-            disabled={!snapshot || loading || cooldownLeft > 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-[12px] font-bold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Sparkles className={`h-3.5 w-3.5 ${loading ? "animate-pulse" : ""}`} />
-            {loading
-              ? "Generating…"
-              : res
-              ? cooldownLeft > 0
-                ? `Regenerate in ${mm}:${ss}`
-                : "Regenerate"
-              : "Generate desk note"}
-          </button>
-          {error && <span className="text-[11px] text-rose-300">{error}</span>}
-        </div>
-      </div>
-      <p className="mt-4 border-t border-white/[0.07] pt-3 text-xs text-slate-500">
-        Descriptive only — no levels, no entries, no signals. Verify against
-        Regime, Walls and Flow.
-      </p>
-    </PanelCard>
   );
 }

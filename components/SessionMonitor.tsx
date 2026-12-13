@@ -22,10 +22,9 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
-import { DeskNoteCard, PlaybookSection } from "./MonitorPlaybook";
+import { PlaybookSection } from "./MonitorPlaybook";
 import {
   FLOW_MEANING,
-  buildDeskSnapshot,
   buildMonitorModel,
   buildPlainSummary,
   buildPlaybook,
@@ -259,13 +258,6 @@ export default function SessionMonitor() {
     [model, feedLive]
   );
 
-  const deskSnap = useMemo(
-    () =>
-      model && playbook
-        ? buildDeskSnapshot(model, playbook, symbol, !!feedLive)
-        : null,
-    [model, playbook, symbol, feedLive]
-  );
   const clock =
     nowSec === null
       ? "—"
@@ -559,9 +551,6 @@ export default function SessionMonitor() {
             </button>
           </div>
         )}
-
-        {/* AI Desk Note: one-line re-orientation from the engine state */}
-        <DeskNoteCard snapshot={deskSnap} />
 
         {/* 3 Core Cards: Regime | Walls Ladder | Flow Lookbacks */}
         {!model ? (
