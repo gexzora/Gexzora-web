@@ -22,10 +22,13 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
+import { DeskNoteCard, PlaybookSection } from "./MonitorPlaybook";
 import {
   FLOW_MEANING,
+  buildDeskSnapshot,
   buildMonitorModel,
   buildPlainSummary,
+  buildPlaybook,
   fmtLevel,
   type Conviction,
   type FlowSignal,
@@ -250,6 +253,19 @@ export default function SessionMonitor() {
   const market = useMarketStatus();
   const feedLive = payload?.source === "LIVE_GEXBOT";
   const isLive = feedLive && market?.phase === "open";
+
+  const playbook = useMemo(
+    () => (model ? buildPlaybook(model, { feedLive: !!feedLive }) : null),
+    [model, feedLive]
+  );
+
+  const deskSnap = useMemo(
+    () =>
+      model && playbook
+        ? buildDeskSnapshot(model, playbook, symbol, !!feedLive)
+        : null,
+    [model, playbook, symbol, feedLive]
+  );
   const clock =
     nowSec === null
       ? "—"
@@ -544,6 +560,9 @@ export default function SessionMonitor() {
           </div>
         )}
 
+        {/* AI Desk Note: one-line re-orientation from the engine state */}
+        <DeskNoteCard snapshot={deskSnap} />
+
         {/* 3 Core Cards: Regime | Walls Ladder | Flow Lookbacks */}
         {!model ? (
           <div className="rounded-2xl border border-white/[0.08] bg-[#090d16] px-4 py-24 text-center text-sm text-slate-500">
@@ -768,6 +787,13 @@ export default function SessionMonitor() {
             );
           })}
         </div>
+
+        {/* Playbook & Warnings: deterministic read, read last */}
+        {playbook && (
+          <div className="mt-4">
+            <PlaybookSection playbook={playbook} />
+          </div>
+        )}
       </main>
     </div>
   );
