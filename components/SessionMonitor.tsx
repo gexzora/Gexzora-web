@@ -22,10 +22,12 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
+import { PlaybookSection } from "./MonitorPlaybook";
 import {
   FLOW_MEANING,
   buildMonitorModel,
   buildPlainSummary,
+  buildPlaybook,
   fmtLevel,
   type Conviction,
   type FlowSignal,
@@ -250,6 +252,12 @@ export default function SessionMonitor() {
   const market = useMarketStatus();
   const feedLive = payload?.source === "LIVE_GEXBOT";
   const isLive = feedLive && market?.phase === "open";
+
+  const playbook = useMemo(
+    () => (model ? buildPlaybook(model, { feedLive: !!feedLive }) : null),
+    [model, feedLive]
+  );
+
   const clock =
     nowSec === null
       ? "—"
@@ -768,6 +776,13 @@ export default function SessionMonitor() {
             );
           })}
         </div>
+
+        {/* Playbook & Warnings: deterministic read, read last */}
+        {playbook && (
+          <div className="mt-4">
+            <PlaybookSection playbook={playbook} />
+          </div>
+        )}
       </main>
     </div>
   );
