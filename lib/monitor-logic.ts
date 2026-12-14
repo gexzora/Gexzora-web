@@ -261,3 +261,131 @@ export const FLOW_MEANING: Record<FlowSignal, string> = {
   BELOW: "New interest is forming below price — it can act as a barrier.",
   QUIET: "Nothing much is changing right now.",
 };
+
+// ---------------------------------------------------------------------------
+// Playbook — deterministic read compressed from the engine state.
+// Same inputs → same output. Context only; entries come from orderflow.
+// ---------------------------------------------------------------------------
+
+export interface PlaybookWarning {
+  level: "skip" | "caution";
+  text: string;
+}
+
+export interface Playbook {
+  bias: string;
+  favor: string;
+  avoid: string;
+  targets: string;
+  sizing: string;
+  sizingTone: "full" | "moderate" | "low" | "flat";
+  warnings: PlaybookWarning[];
+}
+
+const PLAYBOOK_ROWS: Record<
+  RegimeState,
+  { bias: string; favor: string; avoid: string; targets: string }
+> = {
+  POSITIVE: {
+    bias: "Mean-reverting / range-bound.",
+    favor: "Fades only at the strongest walls; scalps toward the nearest magnet.",
+    avoid: "Chasing breakouts; fading mid-structure.",
+    targets: "Exit into the next strong wall (1:1–1:2).",
+  },
+  NEGATIVE: {
+    bias: "Trending / directional.",
+    favor: "Continuation with the trend; pullback entries via orderflow.",
+    avoid: "Counter-trend fades / mean-reversion.",
+    targets: "Partial 1:2, trail to the next strong wall.",
+  },
+  NEUTRAL: {
+    bias: "No regime edge — wait.",
+    favor: "Standing aside until spot leaves the zero-gamma zone.",
+    avoid: "Initiating on a GEX thesis — there isn't one.",
+    targets: "n/a — no GEX-driven trade.",
+  },
+};
+
+export function buildPlaybook(
+  m: MonitorModel,
+  opts: { feedLive: boolean }
+): Playbook {
+  const { regime, walls, flow } = m;
+  const row = PLAYBOOK_ROWS[regime.state];
+
+  const sizingTone: Playbook["sizingTone"] =
+    regime.state === "NEUTRAL"
+      ? "flat"
+      : regime.conviction === "HIGH"
+      ? "full"
+      : regime.conviction === "MEDIUM"
+      ? "moderate"
+      : "low";
+  const sizing =
+    sizingTone === "flat"
+      ? "Flat / 50% max"
+      : sizingTone === "full"
+      ? "Full size."
+      : sizingTone === "moderate"
+      ? "~70% (moderate conviction)."
+      : "50% or flat (low conviction).";
+
+  const warnings: PlaybookWarning[] = [];
+  const spot = regime.spot;
+
+  if (!opts.feedLive)
+    warnings.push({
+      level: "skip",
+      text: "Stale data — outside RTH or the feed is not live. Treat levels as indicative only.",
+    });
+
+  if (regime.state === "NEUTRAL")
+    warnings.push({
+      level: "skip",
+      text: `Spot on the zero-gamma flip (${fmtLevel(
+        regime.zeroGamma
+      )}) — transitioning, no edge. Skip.`,
+    });
+  else if (regime.conviction === "LOW")
+    warnings.push({
+      level: "caution",
+      text: `Spot only ${fmtLevel(
+        Math.abs(regime.delta)
+      )} pts from zero gamma — transitioning, low conviction.`,
+    });
+
+  // Mid-structure: no strong wall close to spot while positive gamma
+  const nearestWall = walls.length
+    ? Math.min(...walls.map((w) => Math.abs(w.strike - spot)))
+    : Infinity;
+  if (
+    regime.state === "POSITIVE" &&
+    spot > 0 &&
+    nearestWall / spot > 0.0015
+  )
+    warnings.push({
+      level: "caution",
+      text: "Mid-structure in a positive-gamma regime: no fade edge. A fade here — especially a short into strength — is a counter-trend trade in disguise. Skip.",
+    });
+
+  if (flow.signal === "ABOVE")
+    warnings.push({
+      level: "caution",
+      text: `Max-change GEX is building ABOVE spot (upward pull) — avoid shorts beneath it.`,
+    });
+  if (flow.signal === "BELOW")
+    warnings.push({
+      level: "caution",
+      text: `Max-change GEX is building BELOW spot (downward pull) — avoid longs above it.`,
+    });
+
+  return {
+    bias: row.bias,
+    favor: row.favor,
+    avoid: row.avoid,
+    targets: row.targets,
+    sizing,
+    sizingTone,
+    warnings,
+  };
+}

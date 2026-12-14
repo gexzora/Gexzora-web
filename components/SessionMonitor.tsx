@@ -22,11 +22,16 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
+<<<<<<< HEAD
 import { ThemeToggleButton } from "./ThemeProvider";
+=======
+import { PlaybookSection } from "./MonitorPlaybook";
+>>>>>>> b17d8b4e5a4110563c1ca1780ddf66649c290de6
 import {
   FLOW_MEANING,
   buildMonitorModel,
   buildPlainSummary,
+  buildPlaybook,
   fmtLevel,
   type Conviction,
   type FlowSignal,
@@ -251,6 +256,12 @@ export default function SessionMonitor() {
   const market = useMarketStatus();
   const feedLive = payload?.source === "LIVE_GEXBOT";
   const isLive = feedLive && market?.phase === "open";
+
+  const playbook = useMemo(
+    () => (model ? buildPlaybook(model, { feedLive: !!feedLive }) : null),
+    [model, feedLive]
+  );
+
   const clock =
     nowSec === null
       ? "—"
@@ -771,6 +782,13 @@ export default function SessionMonitor() {
             );
           })}
         </div>
+
+        {/* Playbook & Warnings: deterministic read, read last */}
+        {playbook && (
+          <div className="mt-4">
+            <PlaybookSection playbook={playbook} />
+          </div>
+        )}
       </main>
     </div>
   );
