@@ -1,8 +1,8 @@
 ﻿"use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import {
   Activity,
   AlignLeft,
@@ -30,9 +30,16 @@ import GexzoraBrand from "./GexzoraBrand";
 import SiteNavbar from "./SiteNavbar";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import type { RadarTickerItem } from "./MultiTickerGrid";
-import { ScrollProgressBeam, SpotlightCard } from "./MotionPrimitives";
+import {
+  KineticWords,
+  RotatingPhrase,
+  ScrollProgressBeam,
+  SpotlightCard,
+  TypewriterPrint,
+} from "./MotionPrimitives";
 import HeroMotionPoster from "./HeroMotionPoster";
 import ShowcaseMotionStage from "./ShowcaseMotionStage";
+import AntigravityFieldCanvas from "./AntigravityFieldCanvas";
 
 interface PublicConfigResponse {
   dataMode: "AUTO" | "LIVE" | "DEMO";
@@ -47,6 +54,14 @@ export default function HomeLanding() {
   const [spxData, setSpxData] = useState<GexTerminalPayload | null>(null);
   const [radar, setRadar] = useState<RadarTickerItem[]>([]);
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
+  const [heroPrinted, setHeroPrinted] = useState(false);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroTextY = useTransform(heroScroll, [0, 1], [0, -32]);
+  const heroPosterY = useTransform(heroScroll, [0, 1], [0, -54]);
 
   const handlePlanSelect = async (planId: string, price: number) => {
     if (price === 0) {
@@ -227,14 +242,15 @@ export default function HomeLanding() {
     <div className="relative min-h-screen overflow-x-clip bg-[#030407] text-[#dce3ee]">
       <ScrollProgressBeam />
 
-      {/* Ambient Atmospheric Orbs & Grid */}
+      {/* Ambient Atmospheric Orbs, Grid & Interactive Antigravity Particle Field */}
       <div className="pointer-events-none fixed inset-0 bg-obsidian-grid opacity-60" />
+      <AntigravityFieldCanvas />
       <div
-        className="pointer-events-none fixed -left-40 top-20 h-[520px] w-[520px] rounded-full bg-[#1d9bf0]/10 blur-[140px]"
+        className="pointer-events-none fixed -left-40 top-20 h-[520px] w-[520px] rounded-full bg-[#1d9bf0]/10 blur-[120px]"
         aria-hidden
       />
       <div
-        className="pointer-events-none fixed -right-40 bottom-20 h-[480px] w-[480px] rounded-full bg-blue-600/10 blur-[140px]"
+        className="pointer-events-none fixed -right-40 bottom-20 h-[480px] w-[480px] rounded-full bg-blue-600/10 blur-[120px]"
         aria-hidden
       />
 
@@ -290,30 +306,57 @@ export default function HomeLanding() {
         )}
       </div>
 
-      {/* SECTION 1: HERO + 3D MOTION POSTER */}
-      <section className="relative z-10 border-b border-white/[0.07] py-14 lg:py-24">
+      {/* SECTION 1: HERO + 3D MOTION POSTER (Staggered Empty -> Print -> Slide-In Choreography) */}
+      <section
+        ref={heroRef}
+        className="relative z-10 border-b border-white/[0.07] py-14 lg:py-24"
+      >
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 lg:grid-cols-12">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+            style={{ y: heroTextY }}
+            className="lg:col-span-6 will-change-transform"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3.5 py-1 font-mono text-[11px] font-semibold text-sky-300 backdrop-blur">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3.5 py-1 font-mono text-[11px] font-semibold text-sky-300 backdrop-blur"
+            >
               <Sparkles className="h-3 w-3 text-sky-400" />
               <span>
                 {publicCfg?.hasApiKey
                   ? "LIVE GEX TERMINAL + NT8 & ATAS ORDERFLOW SUITE"
                   : "WEB GAMMA TERMINAL + NINJATRADER 8 & ATAS"}
               </span>
-            </div>
+            </motion.div>
 
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.06] tracking-tight text-chrome sm:text-5xl lg:text-[54px]">
-              Gamma Levels &amp;{" "}
-              <span className="text-chrome-blue">Institutional Orderflow.</span>
+            <h1 className="mt-6 min-h-[2.2em] font-display text-4xl font-bold leading-[1.06] tracking-tight text-chrome sm:text-5xl lg:text-[54px]">
+              <TypewriterPrint
+                text="Gamma Levels & "
+                startDelayMs={320}
+                charMs={20}
+                showCursor={!heroPrinted}
+                onComplete={() => setHeroPrinted(true)}
+              />
+              {heroPrinted && (
+                <RotatingPhrase
+                  phrases={[
+                    "Institutional Orderflow.",
+                    "Dealer Gamma Walls.",
+                    "Live Hedging Velocity.",
+                    "NT8 & ATAS Execution.",
+                  ]}
+                  className="text-chrome-blue"
+                />
+              )}
             </h1>
 
-            <p className="mt-5 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-5 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base"
+            >
               <strong className="text-slate-200">GEXZORA</strong> unites a real-time options gamma web terminal with native{" "}
               <strong className="text-white">NinjaTrader 8 &amp; ATAS</strong> indicators for{" "}
               <strong className="text-sky-300">Big Trades</strong>,{" "}
@@ -321,9 +364,9 @@ export default function HomeLanding() {
               <strong className="text-sky-300">Liquidity Heatmap</strong>,{" "}
               <strong className="text-sky-300">Volume Profile</strong>, and{" "}
               <strong className="text-sky-300">Market Profile (TPO)</strong>.
-            </p>
+            </motion.p>
 
-            {/* Indicator & Terminal Highlight Chips */}
+            {/* Indicator & Terminal Highlight Chips (Staggered Antigravity Float) */}
             <div className="mt-5 flex flex-wrap gap-2 font-mono text-[10px]">
               {[
                 "Big Trades & Sweeps",
@@ -333,17 +376,30 @@ export default function HomeLanding() {
                 "Market Profile (TPO)",
                 "CVD & VWAP",
                 "Live GEX Walls",
-              ].map((tag) => (
-                <span
+              ].map((tag, i) => (
+                <motion.span
                   key={tag}
-                  className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.32,
+                    delay: 0.8 + i * 0.03,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 transition-colors hover:border-sky-400/40 hover:text-white"
                 >
                   {tag}
-                </span>
+                </motion.span>
               ))}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3 font-mono text-xs">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.98, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-8 flex flex-wrap items-center gap-3 font-mono text-xs"
+            >
               <Link
                 href="/classic"
                 className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#1d9bf0] to-blue-600 px-6 py-3.5 font-bold text-white shadow-[0_0_35px_rgba(29,155,240,0.4)] transition hover:scale-[1.02]"
@@ -366,14 +422,15 @@ export default function HomeLanding() {
               >
                 PRICING
               </a>
-            </div>
+            </motion.div>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+            style={{ y: heroPosterY }}
+            initial={{ opacity: 0, x: 48, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            transition={{ duration: 0.65, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 will-change-transform"
           >
             <HeroMotionPoster spxData={spxData} />
           </motion.div>
@@ -388,7 +445,7 @@ export default function HomeLanding() {
               Web Terminal Modules
             </div>
             <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-              Zero Confusion. Plain English Views.
+              <KineticWords text="Zero Confusion. Plain English Views." />
             </h2>
             <p className="mt-2 text-sm text-slate-400">
               Everything is organized into clean dedicated pages anyone can read at a glance, with 1-second live updates and session replay.
@@ -508,7 +565,7 @@ export default function HomeLanding() {
                 Interactive Platform Preview
               </div>
               <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                Inspect Every Module Live
+                <KineticWords text="Inspect Every Module Live" />
               </h2>
             </div>
             <Link
@@ -532,7 +589,7 @@ export default function HomeLanding() {
                 Desktop Indicators • NinjaTrader 8 &amp; ATAS
               </div>
               <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                Big Trades, Footprint, Heatmap &amp; Profiles
+                <KineticWords text="Big Trades, Footprint, Heatmap & Profiles" />
               </h2>
               <p className="mt-2 text-sm text-slate-400">
                 Professional futures orderflow and market structure indicators built natively for NinjaTrader 8 and ATAS—paired with live options gamma levels.
@@ -673,7 +730,7 @@ export default function HomeLanding() {
                 Live Admin-Synced Tiers
               </div>
               <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                Transparent Plans & Full Spec Matrix
+                <KineticWords text="Transparent Plans & Full Spec Matrix" />
               </h2>
               <p className="mt-2 text-sm text-slate-400">
                 Start in Demo mode free, or unlock Z-Gamma, D-Pulse, Velocity-X, and the NT8 &amp; ATAS Orderflow Suite.
@@ -886,7 +943,7 @@ export default function HomeLanding() {
               Technical & Licensing FAQ
             </div>
             <h2 className="mt-2 font-display text-3xl font-bold text-chrome">
-              Common Questions
+              <KineticWords text="Common Questions" />
             </h2>
           </div>
 
