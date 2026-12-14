@@ -27,6 +27,7 @@ import type {
   IndicatorReleaseConfig,
 } from "@/lib/types";
 import GexzoraBrand from "./GexzoraBrand";
+import { ThemeToggleButton } from "./ThemeProvider";
 import { ScrollProgressBeam, SpotlightCard } from "./MotionPrimitives";
 
 type PlatformFilter = "all" | "nt8" | "atas";
@@ -148,7 +149,7 @@ export default function IndicatorsHub() {
       title: "Flow Velocity Oscillator",
       desc: "Sub-panel histogram tracking minute-by-minute dealer hedging pressure directly under your futures price bars.",
       specs: [
-        "Impulse histogram + cumulative Net Î³ line",
+        "Impulse histogram + cumulative Net γ line",
         "Zero-line inflection markers",
         "Lightweight multi-chart performance",
       ],
@@ -162,7 +163,7 @@ export default function IndicatorsHub() {
       icon: Grid,
       badge: "NT8 + ATAS",
       title: "GEXZORA Footprint Pro",
-      desc: "Bid Ã— Ask cluster candles with diagonal imbalance ratios, stacked buy/sell absorption zones, bar delta, and unfinished auctions.",
+      desc: "Bid × Ask cluster candles with diagonal imbalance ratios, stacked buy/sell absorption zones, bar delta, and unfinished auctions.",
       specs: [
         "Diagonal & Horizontal Imbalance % thresholds",
         "Stacked Imbalance S/R ray projections",
@@ -203,7 +204,7 @@ export default function IndicatorsHub() {
       title: "Market Profile (TPO Letters)",
       desc: "Classic 30-minute TPO auction profile with Initial Balance (IB High/Low), Single Prints, Poor Highs/Lows, and Value Area shifts.",
       specs: [
-        "Color-coded TPO letter periods (Aâ€“N)",
+        "Color-coded TPO letter periods (A–N)",
         "Single Print & IB extensions",
         "Aligns directly with Zero Gamma Flip",
       ],
@@ -274,6 +275,7 @@ export default function IndicatorsHub() {
           </nav>
 
           <div className="flex items-center gap-2 font-mono text-xs">
+            <ThemeToggleButton />
             <Link
               href="/admin"
               className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-300 hover:text-white"
@@ -302,7 +304,7 @@ export default function IndicatorsHub() {
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 font-mono text-[11px] font-semibold text-sky-300">
               <Monitor className="h-3.5 w-3.5" />
-              DESKTOP INDICATORS â€¢ NINJATRADER 8 & ATAS
+              DESKTOP INDICATORS • NINJATRADER 8 & ATAS
             </div>
             <h1 className="mt-4 font-display text-4xl font-bold leading-tight text-chrome sm:text-5xl">
               Gamma Levels + Full{" "}
@@ -354,14 +356,14 @@ export default function IndicatorsHub() {
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-sky-400">
-                Suite 01 â€¢ Options Positioning
+                Suite 01 • Options Positioning
               </div>
               <h2 className="mt-1 font-display text-2xl font-bold text-chrome sm:text-3xl">
                 Gamma & Hedging Indicators ({gexIndicators.length})
               </h2>
             </div>
             <span className="font-mono text-xs text-slate-400">
-              Built-in GEXZORA Options Feed â€¢ Zero Extra Data Cost
+              Built-in GEXZORA Options Feed • Zero Extra Data Cost
             </span>
           </div>
 
@@ -403,7 +405,7 @@ export default function IndicatorsHub() {
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-                Suite 02 â€¢ Futures Execution
+                Suite 02 • Futures Execution
               </div>
               <h2 className="mt-1 font-display text-2xl font-bold text-chrome sm:text-3xl">
                 Orderflow Indicator Suite ({orderflowIndicators.length})
@@ -463,7 +465,7 @@ export default function IndicatorsHub() {
                   LIVE ES / NQ FUTURES BRIDGE ({futuresSymbol})
                 </div>
                 <div className="text-[10px] text-slate-500">
-                  Export directly to NT8 & ATAS â€¢ Basis {basis >= 0 ? "+" : ""}
+                  Export directly to NT8 & ATAS • Basis {basis >= 0 ? "+" : ""}
                   {basis}
                 </div>
               </div>
@@ -499,7 +501,7 @@ export default function IndicatorsHub() {
                 </div>
               </div>
               <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.05] p-3">
-                <div className="text-[9px] text-sky-300/80">FLIP LINE (0Î³)</div>
+                <div className="text-[9px] text-sky-300/80">FLIP LINE (0γ)</div>
                 <div className="mt-1 text-base font-bold text-sky-300">
                   {fZero}
                 </div>
@@ -609,7 +611,7 @@ export default function IndicatorsHub() {
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
               <div>
                 <div className="font-mono text-[10px] font-bold text-sky-400">
-                  PLATFORM 01 â€¢ {release.nt8Version}
+                  PLATFORM 01 • {release.nt8Version}
                 </div>
                 <h3 className="mt-1 font-display text-xl font-bold text-white">
                   NinjaTrader 8 Installation
@@ -670,7 +672,7 @@ export default function IndicatorsHub() {
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
               <div>
                 <div className="font-mono text-[10px] font-bold text-sky-400">
-                  PLATFORM 02 â€¢ {release.atasVersion}
+                  PLATFORM 02 • {release.atasVersion}
                 </div>
                 <h3 className="mt-1 font-display text-xl font-bold text-white">
                   ATAS Orderflow Installation

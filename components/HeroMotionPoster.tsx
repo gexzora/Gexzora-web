@@ -136,7 +136,7 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
                 GEXZORA
               </div>
               <div className="font-mono text-[9px] text-slate-500">
-                MOTION POSTER â€¢ SPX 0DTE
+                MOTION POSTER • SPX 0DTE
               </div>
             </div>
           </div>
@@ -164,7 +164,7 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
             </div>
 
             <div className="rounded-xl border border-white/[0.07] bg-black/40 p-3">
-              <div className="text-[10px] text-slate-400">AGGREGATE NET Î³</div>
+              <div className="text-[10px] text-slate-400">AGGREGATE NET γ</div>
               <div
                 className={`mt-1 text-2xl font-bold ${
                   (spxData?.sumGexVol ?? 1) >= 0
@@ -184,7 +184,7 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
           <div className="mt-4 overflow-hidden rounded-xl border border-white/[0.07] bg-[#04060a] p-3">
             <div className="mb-2 flex items-center justify-between text-[10px] text-slate-400">
               <span>DEALER HEDGING SURFACE</span>
-              <span className="text-sky-300">0Î³ INFLECTION</span>
+              <span className="text-sky-300">0γ INFLECTION</span>
             </div>
             <svg viewBox="0 0 360 90" className="h-20 w-full overflow-visible">
               <defs>
@@ -239,7 +239,7 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between text-[10px] text-slate-400">
               <span>LIVE STRIKE LADDER</span>
-              <span>PW {spxData?.majors.putWall ?? 6015} â€¢ CW {spxData?.majors.callWall ?? 6065}</span>
+              <span>PW {spxData?.majors.putWall ?? 6015} • CW {spxData?.majors.callWall ?? 6065}</span>
             </div>
 
             {previewStrikes.map((s, idx) => {

@@ -411,9 +411,9 @@ export default function AdminDashboardPage() {
     { key: "dex", label: "Delta Exposure (DEX)", desc: "Directional hedging exposure" },
     { key: "vanna", label: "Vanna Exposure", desc: "IV sensitivity exposure" },
     { key: "charm", label: "Charm Exposure", desc: "0DTE time-decay drift" },
-    { key: "maxChange", label: "Flow Velocity Hotspots", desc: "1mâ€“30m Max GEX shifts" },
+    { key: "maxChange", label: "Flow Velocity Hotspots", desc: "1m–30m Max GEX shifts" },
     { key: "intradayFlow", label: "Intraday TIDE Flow", desc: "Cumulative Net GEX timeline" },
-    { key: "futuresConversion", label: "ES / NQ Futures Basis", desc: "SPXâ†’ES & NDXâ†’NQ mapping" },
+    { key: "futuresConversion", label: "ES / NQ Futures Basis", desc: "SPX→ES & NDX→NQ mapping" },
     { key: "aiSummary", label: "Market Readout Brief", desc: "Plain-English regime summary" },
     { key: "alerts", label: "Level Proximity Alerts", desc: "In-session price alert rules" },
     { key: "nt8Indicator", label: "NinjaTrader 8 Add-On", desc: "NT8 desktop indicator status" },
@@ -707,8 +707,8 @@ export default function AdminDashboardPage() {
                     >
                       <div>
                         {testResult.authEndpointOk
-                          ? `OK â€¢ GEXBot SPX majors verified in ${testResult.latencyMs}ms`
-                          : `FAILED â€¢ ${testResult.error}`}
+                          ? `OK • GEXBot SPX majors verified in ${testResult.latencyMs}ms`
+                          : `FAILED • ${testResult.error}`}
                       </div>
                       {testResult.sampleData && (
                         <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-black/60 p-2 text-[10px] text-slate-300">
@@ -832,7 +832,7 @@ export default function AdminDashboardPage() {
                       {health?.lastUpstreamLatencyMs !== null &&
                       health?.lastUpstreamLatencyMs !== undefined
                         ? `${health.lastUpstreamLatencyMs} ms`
-                        : "â€”"}
+                        : "—"}
                     </div>
                   </div>
                   <div className="rounded-xl border border-white/[0.06] bg-black/45 p-3">
@@ -888,7 +888,7 @@ export default function AdminDashboardPage() {
                       {supabaseStatus?.tablesReady
                         ? "FULL CLOUD SYNC"
                         : supabaseStatus?.authConnected
-                        ? "AUTH LIVE â€¢ DB PENDING"
+                        ? "AUTH LIVE • DB PENDING"
                         : "LOCAL ONLY"}
                     </span>
                   </div>
@@ -1087,7 +1087,7 @@ export default function AdminDashboardPage() {
                         </td>
                         <td className="px-4 py-2.5 text-slate-400">{t.category}</td>
                         <td className="px-4 py-2.5 text-sky-300">
-                          {t.futuresPair || "â€”"}
+                          {t.futuresPair || "—"}
                         </td>
                         <td className="px-4 py-2.5">
                           <input

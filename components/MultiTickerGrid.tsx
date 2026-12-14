@@ -9,6 +9,7 @@ export interface RadarTickerItem {
   name: string;
   category: string;
   featured: boolean;
+  source?: "LIVE_GEXBOT" | "DEMO_SIMULATED";
   spot: number;
   zeroGamma: number;
   callWall: number;

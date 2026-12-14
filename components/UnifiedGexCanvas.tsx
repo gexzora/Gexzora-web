@@ -23,6 +23,7 @@ import type {
   StrikeData,
 } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
+import { useTheme } from "./ThemeProvider";
 import { HISTORY_UI_ENABLED } from "@/lib/market-status";
 import {
   TIME_ZONE_OPTIONS,
@@ -93,6 +94,8 @@ export default function UnifiedGexCanvas({
       seconds: settings.showSeconds,
       zoneName: true,
     });
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const chartFont = "var(--gz-chart-font)";
   const simple = settings.simple;
   const showPriors = showPriorsProp && !simple;
@@ -1347,7 +1350,7 @@ export default function UnifiedGexCanvas({
                 x2={Math.round(xForTime(ts)) + 0.5}
                 y1={padT}
                 y2={padT + innerH}
-                stroke="#0c111b"
+                stroke={isLight ? "#f1f5f9" : "#0c111b"}
                 strokeWidth={1}
               />
             ))}
@@ -1360,7 +1363,7 @@ export default function UnifiedGexCanvas({
                 x2={width - padR}
                 y1={Math.round(yFor(lvl)) + 0.5}
                 y2={Math.round(yFor(lvl)) + 0.5}
-                stroke="#0f1420"
+                stroke={isLight ? "#e2e8f0" : "#0f1420"}
                 strokeWidth={1}
               />
             ))}
@@ -1371,7 +1374,7 @@ export default function UnifiedGexCanvas({
               x2={Math.round(xZero) + 0.5}
               y1={padT}
               y2={padT + innerH}
-              stroke="#1e293b"
+              stroke={isLight ? "#cbd5e1" : "#1e293b"}
               strokeWidth={1}
             />
 
@@ -1480,6 +1483,10 @@ export default function UnifiedGexCanvas({
                   ? isUp
                     ? "#26a69a"
                     : "#ef5350"
+                  : isLight
+                  ? isUp
+                    ? "#0f172a"
+                    : "#475569"
                   : isUp
                   ? "#f8fafc"
                   : "#94a3b8";
@@ -1506,6 +1513,10 @@ export default function UnifiedGexCanvas({
                           ? isUp
                             ? "#26a69a"
                             : "#ef5350"
+                          : isLight
+                          ? isUp
+                            ? "#ffffff"
+                            : "#334155"
                           : isUp
                           ? "#f1f5f9"
                           : "#475569"
@@ -1520,7 +1531,7 @@ export default function UnifiedGexCanvas({
               <path
                 d={lineD}
                 fill="none"
-                stroke="#f1f5f9"
+                stroke={isLight ? "#0f172a" : "#f1f5f9"}
                 strokeWidth={1.75}
                 strokeLinejoin="round"
               />
@@ -1685,7 +1696,7 @@ export default function UnifiedGexCanvas({
                 x={x}
                 y={height - 9}
                 textAnchor="middle"
-                fill="#22d3ee"
+                fill={isLight ? "#0284c7" : "#22d3ee"}
                 fontSize="10"
                 fontFamily={chartFont}
               >

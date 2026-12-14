@@ -68,7 +68,7 @@ function BillingContent() {
           <div className="space-y-4">
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-sky-300">
               <CreditCard className="h-4 w-4" />
-              SANDBOX CHECKOUT ({plan.toUpperCase()} â€¢ {billing.toUpperCase()})
+              SANDBOX CHECKOUT ({plan.toUpperCase()} • {billing.toUpperCase()})
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
               Open sandbox checkout is active. Click below to switch your terminal to the{" "}

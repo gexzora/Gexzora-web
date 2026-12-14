@@ -88,6 +88,176 @@ body {
   animation: conicSpin 6s linear infinite;
 }
 
+/* =========================================================
+   LIGHT MODE THEME OVERRIDES (html.light)
+   ========================================================= */
+html.light {
+  --gz-obsidian: #f4f6fb;
+  --gz-panel: #ffffff;
+  --gz-panel-elevated: #f8fafc;
+  --gz-border: #cbd5e1;
+  --gz-border-chrome: #94a3b8;
+}
+
+html.light body {
+  background-color: #f4f6fb;
+  color: #0f172a;
+}
+
+html.light .text-chrome {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #475569 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+html.light .text-chrome-blue {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 45%, #0284c7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+html.light .chrome-surface {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 245, 249, 0.96) 100%);
+}
+
+html.light .bg-obsidian-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+}
+
+/* Dark surface overrides in Light Mode (wildcard matches any /80, /90, /95 opacity) */
+html.light [class*="bg-[#03"],
+html.light [class*="bg-[#04"],
+html.light [class*="bg-[#05"] {
+  background-color: #f4f6fb !important;
+}
+
+html.light [class*="bg-[#06"],
+html.light [class*="bg-[#07"],
+html.light [class*="bg-[#08"],
+html.light [class*="bg-[#09"],
+html.light [class*="bg-[#0a"],
+html.light [class*="bg-[#0b"],
+html.light [class*="bg-[#0c"],
+html.light [class*="bg-[#0d"],
+html.light [class*="bg-[#0e"],
+html.light [class*="bg-[#11"],
+html.light .bg-slate-900,
+html.light .bg-slate-950 {
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+/* Override dark gradient poster/card shells in Light Mode */
+html.light [class*="from-[#0d111a]"],
+html.light [class*="from-[#0a"] {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12) !important;
+}
+
+html.light select,
+html.light input {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+
+html.light .bg-black\/40,
+html.light .bg-black\/45,
+html.light .bg-black\/50 {
+  background-color: #eef2f7 !important;
+}
+
+html.light .bg-white\/\[0\.02\],
+html.light .bg-white\/\[0\.025\],
+html.light .bg-white\/\[0\.03\],
+html.light .bg-white\/\[0\.04\],
+html.light .bg-white\/\[0\.05\] {
+  background-color: #f1f5f9 !important;
+}
+
+html.light .bg-white\/\[0\.06\],
+html.light .bg-white\/\[0\.07\],
+html.light .bg-white\/\[0\.08\] {
+  background-color: #e2e8f0 !important;
+}
+
+/* Borders */
+html.light [class*="border-white"] {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+/* Text colors */
+html.light .text-\[\#dce3ee\] {
+  color: #0f172a !important;
+}
+
+html.light .text-white {
+  color: #0f172a !important;
+}
+
+/* Preserve white text ONLY on solid primary/accent buttons (not /15 or /20 translucent gradients) */
+html.light .from-\[\#1d9bf0\] .text-white,
+html.light .from-\[\#1d9bf0\].text-white,
+html.light .bg-\[\#1d9bf0\] .text-white,
+html.light .bg-\[\#1d9bf0\].text-white,
+html.light .bg-sky-500.text-white,
+html.light .bg-emerald-600.text-white {
+  color: #ffffff !important;
+}
+
+html.light [class*="from-[#1d9bf0]/"].text-white {
+  color: #0369a1 !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .text-slate-500 {
+  color: #64748b !important;
+}
+
+html.light .text-sky-200,
+html.light .text-sky-300,
+html.light .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html.light .text-emerald-200,
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.light .text-amber-200,
+html.light .text-amber-300,
+html.light .text-amber-400 {
+  color: #b45309 !important;
+}
+
+html.light .text-rose-200,
+html.light .text-rose-300,
+html.light .text-rose-400 {
+  color: #be123c !important;
+}
+
+html.light .text-cyan-300,
+html.light .text-cyan-400 {
+  color: #0e7490 !important;
+}
+
 @keyframes shimmerSweep {
   0% {
     transform: translateX(-140%) skewX(-20deg);

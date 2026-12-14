@@ -135,7 +135,7 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                placeholder="••••••••"
                 className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
               />
             </div>
@@ -204,7 +204,7 @@ export default function LoginPage() {
             â† Home
           </Link>
           <Link href="/classic" className="hover:text-sky-300">
-            Continue to Terminal â†’
+            Continue to Terminal →
           </Link>
         </div>
       </div>

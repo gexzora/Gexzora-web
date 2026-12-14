@@ -50,6 +50,7 @@ import type { PlaybackSpeed } from "./PlaybackBar";
 import UnifiedGexCanvas from "./UnifiedGexCanvas";
 import GexControlSidebar, { type SidebarTabMode } from "./GexControlSidebar";
 import OfficialPageGuideModal from "./OfficialPageGuideModal";
+import { ThemeToggleButton } from "./ThemeProvider";
 import { useClassicSettings } from "@/lib/classic-settings";
 import { HISTORY_UI_ENABLED, useMarketStatus } from "@/lib/market-status";
 import {
@@ -988,6 +989,8 @@ export default function GexTerminal({
                 </span>
               )}
             </button>
+
+            <ThemeToggleButton />
 
             <Link
               href="/indicators"

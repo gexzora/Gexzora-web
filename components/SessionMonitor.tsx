@@ -22,6 +22,7 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
+import { ThemeToggleButton } from "./ThemeProvider";
 import {
   FLOW_MEANING,
   buildMonitorModel,
@@ -440,6 +441,8 @@ export default function SessionMonitor() {
               <BookOpen className="h-3 w-3" />
               <span>Guide</span>
             </button>
+
+            <ThemeToggleButton />
 
             <Link
               href="/indicators"
