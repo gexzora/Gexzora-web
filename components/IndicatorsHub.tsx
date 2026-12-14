@@ -146,7 +146,7 @@ export default function IndicatorsHub() {
       platforms: ["nt8", "atas"],
       icon: Activity,
       badge: "NT8 + ATAS",
-      title: "Flow Velocity Oscillator",
+      title: "Velocity-X Oscillator",
       desc: "Sub-panel histogram tracking minute-by-minute dealer hedging pressure directly under your futures price bars.",
       specs: [
         "Impulse histogram + cumulative Net γ line",
@@ -261,7 +261,7 @@ export default function IndicatorsHub() {
               WEB TERMINAL
             </Link>
             <Link href="/monitor" className="text-amber-300 hover:text-white">
-              SESSION MONITOR
+              GEXZORA GLIMPZ
             </Link>
             <a href="#gex-addons" className="hover:text-white">
               GAMMA ADD-ONS
@@ -598,7 +598,7 @@ export default function IndicatorsHub() {
                   Delta Flip Entry
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Stacked sell imbalances + negative Flow Velocity confirm entry.
+                  Stacked sell imbalances + negative Velocity-X confirm entry.
                 </p>
               </div>
             </div>
@@ -737,7 +737,7 @@ export default function IndicatorsHub() {
           <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
             <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
             <span>
-              Core Walls, Dealer Pulse, Flow Velocity + NT8 & ATAS Orderflow Suite.
+              Z-Gamma, D-Pulse, Velocity-X + NT8 & ATAS Orderflow Suite.
             </span>
           </div>
           <div className="flex gap-5 font-mono text-xs text-slate-400">
@@ -748,7 +748,7 @@ export default function IndicatorsHub() {
               Web Terminal
             </Link>
             <Link href="/monitor" className="hover:text-white">
-              Session Monitor
+              Gexzora Glimpz
             </Link>
             <Link href="/admin" className="hover:text-white">
               Admin

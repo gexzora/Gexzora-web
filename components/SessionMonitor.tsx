@@ -22,11 +22,8 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
-<<<<<<< HEAD
 import { ThemeToggleButton } from "./ThemeProvider";
-=======
 import { PlaybookSection } from "./MonitorPlaybook";
->>>>>>> b17d8b4e5a4110563c1ca1780ddf66649c290de6
 import {
   FLOW_MEANING,
   buildMonitorModel,
@@ -109,11 +106,11 @@ const FLOW_STYLE: Record<
 };
 
 const NAV_PAGES = [
-  { href: "/classic", title: "Core Walls", icon: BarChart3 },
-  { href: "/state", title: "Dealer Pulse", icon: Layers },
-  { href: "/orderflow", title: "Flow Velocity", icon: Activity },
+  { href: "/classic", title: "Z-Gamma", icon: BarChart3 },
+  { href: "/state", title: "D-Pulse", icon: Layers },
+  { href: "/orderflow", title: "Velocity-X", icon: Activity },
   { href: "/radar", title: "Market Radar", icon: LayoutGrid },
-  { href: "/monitor", title: "Session Monitor", icon: Gauge, active: true },
+  { href: "/monitor", title: "Gexzora Glimpz", icon: Gauge, active: true },
 ] as const;
 
 const signed = (n: number, digits = 0) =>
@@ -479,7 +476,7 @@ export default function SessionMonitor() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <span className="font-mono font-bold text-white">
-              {symbol} SESSION MONITOR
+              {symbol} GEXZORA GLIMPZ
             </span>
             <span>•</span>
             <span className="uppercase text-sky-300">
@@ -561,7 +558,7 @@ export default function SessionMonitor() {
         {/* 3 Core Cards: Regime | Walls Ladder | Flow Lookbacks */}
         {!model ? (
           <div className="rounded-2xl border border-white/[0.08] bg-[#090d16] px-4 py-24 text-center text-sm text-slate-500">
-            Loading live session monitor for {symbol}…
+            Loading live Gexzora Glimpz for {symbol}…
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.45fr_1fr]">
@@ -862,7 +859,7 @@ function MonitorGuide({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Session Monitor Guide"
+      aria-label="Gexzora Glimpz Guide"
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -874,7 +871,7 @@ function MonitorGuide({
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
               <BookOpen className="h-3.5 w-3.5" />
-              <span>Session Monitor Official Guide</span>
+              <span>Gexzora Glimpz Official Guide</span>
             </div>
             <h2 className="mt-1 text-xl font-bold text-white">
               How to Read Regime, Walls &amp; Live Flow at a Glance
@@ -912,7 +909,7 @@ function MonitorGuide({
           <div className="space-y-4 text-sm leading-relaxed text-slate-300">
             <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
               <strong className="text-white">Why this page exists:</strong>{" "}
-              Instead of reading raw option chains, the Session Monitor converts
+              Instead of reading raw option chains, Gexzora Glimpz converts
               dealer gamma positioning into three answers updated every{" "}
               <strong className="text-sky-300">1 second</strong>: (1) is today
               calm or fast, (2) where are the magnetic walls, and (3) where is

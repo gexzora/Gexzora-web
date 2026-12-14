@@ -44,9 +44,8 @@ interface GexControlSidebarProps {
   onToggleBarSource: () => void;
   onOpenGuide: () => void;
   onOpenTools: () => void;
-  onSelectReplayIndex: (idx: number | null) => void;
-  onTogglePlay: () => void;
-  onCycleSpeed: () => void;
+  replayOpen: boolean;
+  onOpenReplay: () => void;
   onJumpLive: () => void;
   widthPx?: number;
   settings: ClassicSettings;
@@ -71,9 +70,8 @@ export default function GexControlSidebar({
   onToggleBarSource,
   onOpenGuide,
   onOpenTools,
-  onSelectReplayIndex,
-  onTogglePlay,
-  onCycleSpeed,
+  replayOpen,
+  onOpenReplay,
   onJumpLive,
   widthPx = 276,
   settings,
@@ -152,20 +150,10 @@ export default function GexControlSidebar({
       })
     : null;
 
-  const stepBy = (delta: number) => {
-    if (totalFrames === 0) return;
-    const next = activeFrameIdx + delta;
-    if (next >= totalFrames - 1) {
-      onJumpLive();
-      return;
-    }
-    onSelectReplayIndex(Math.max(0, next));
-  };
-
   return (
     <aside
       style={{ "--sidebar-w": `${widthPx}px` } as React.CSSProperties}
-      className="flex h-full w-full flex-col justify-between bg-[#060910] font-mono text-xs text-[#dce3ee] lg:w-[var(--sidebar-w)] lg:shrink-0 lg:border-l lg:border-white/[0.08]"
+      className="flex h-full w-[212px] shrink-0 flex-col justify-between border-l border-white/[0.08] bg-[#060910] font-mono text-xs text-[#dce3ee] sm:w-[228px] md:w-[var(--sidebar-w)]"
     >
       <div className="space-y-3.5 overflow-y-auto p-3.5">
         {/* Top Row: View Mode Title + Official Page Guide (?) + Gear */}
@@ -175,9 +163,9 @@ export default function GexControlSidebar({
             onChange={(e) => onChangeTab(e.target.value as SidebarTabMode)}
             className="rounded-lg border border-white/10 bg-[#0b101b] px-2.5 py-1 text-sm font-bold text-white focus:border-sky-400 focus:outline-none"
           >
-            <option value="walls">classic • Core Walls</option>
-            <option value="pulse">state • Dealer Pulse</option>
-            <option value="velocity">orderflow • Flow Speed</option>
+            <option value="walls">classic • Z-Gamma</option>
+            <option value="pulse">state • D-Pulse</option>
+            <option value="velocity">orderflow • Velocity-X</option>
             <option value="radar">radar • All Tickers</option>
           </select>
 
@@ -441,10 +429,10 @@ export default function GexControlSidebar({
         </div>
       </div>
 
-      {/* Bottom Embedded Replay & Live Deck (Exact GEXBot bottom-right dock) */}
+      {/* Bottom Compact Replay Launcher (opens draggable FloatingReplayBar) */}
       <div className="border-t border-white/[0.08] bg-[#04060b] p-3">
-        <div className="mb-2 flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={onJumpLive}
@@ -474,109 +462,24 @@ export default function GexControlSidebar({
                   : market.label}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={onCycleSpeed}
-              title="Click to cycle replay speed"
-              className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-sky-300 hover:bg-white/[0.08]"
-            >
-              {speed}x
-            </button>
+            <span className="text-[10px] font-semibold text-slate-300 tabular-nums">
+              {timeStr}
+            </span>
           </div>
 
-          <span className="text-[11px] font-semibold text-slate-200 tabular-nums">
-            {timeStr}
-          </span>
-        </div>
-
-        {/* Scrubber Slider */}
-        <div className="relative my-2 flex items-center">
-          <div className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className={`h-full rounded-full transition-all duration-150 ${
-                isReplaying
-                  ? "bg-amber-400"
-                  : "bg-gradient-to-r from-[#1d9bf0] to-emerald-400"
-              }`}
-              style={{
-                width: `${
-                  totalFrames > 1
-                    ? Math.round((activeFrameIdx / (totalFrames - 1)) * 100)
-                    : 100
-                }%`,
-              }}
-            />
-          </div>
-          <input
-            type="range"
-            aria-label="Replay Slider"
-            min={0}
-            max={Math.max(0, totalFrames - 1)}
-            value={activeFrameIdx}
+          <button
+            type="button"
+            onClick={onOpenReplay}
             disabled={totalFrames < 2}
-            onChange={(e) => {
-              const idx = Number(e.target.value);
-              if (idx >= totalFrames - 1) onJumpLive();
-              else onSelectReplayIndex(idx);
-            }}
-            className="absolute inset-0 h-5 w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-          />
-        </div>
-
-        {/* Transport Controls Row */}
-        <div className="flex items-center justify-between pt-1 text-slate-300">
-          <button
-            type="button"
-            disabled={totalFrames < 2}
-            onClick={() => onSelectReplayIndex(0)}
-            title="Start of Session"
-            className="rounded p-1 hover:bg-white/10 hover:text-white disabled:opacity-35"
-          >
-            <SkipBack className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={totalFrames < 2 || activeFrameIdx <= 0}
-            onClick={() => stepBy(-1)}
-            title="Previous Frame"
-            className="rounded p-1 hover:bg-white/10 hover:text-white disabled:opacity-35"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            disabled={totalFrames < 2}
-            onClick={onTogglePlay}
-            title={isPlaying ? "Pause Replay" : "Play Session Replay"}
-            className="flex h-7 w-12 items-center justify-center rounded-lg bg-[#1d9bf0] text-white shadow-[0_0_14px_rgba(29,155,240,0.35)] hover:brightness-110 disabled:opacity-35"
-          >
-            {isPlaying ? (
-              <Pause className="h-3.5 w-3.5 fill-current" />
-            ) : (
-              <Play className="h-3.5 w-3.5 fill-current" />
-            )}
-          </button>
-          <button
-            type="button"
-            disabled={totalFrames < 2 || !isReplaying}
-            onClick={() => stepBy(1)}
-            title="Next Frame"
-            className="rounded p-1 hover:bg-white/10 hover:text-white disabled:opacity-35"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            disabled={!isReplaying}
-            onClick={onJumpLive}
-            title="Back to Live"
-            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-              isReplaying
-                ? "bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
-                : "text-slate-600"
+            title="Open floating draggable Session Replay controls"
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-bold transition disabled:opacity-40 ${
+              replayOpen || isReplaying
+                ? "border-sky-400/50 bg-[#1d9bf0]/25 text-sky-200"
+                : "border-white/15 bg-white/[0.05] text-white hover:bg-white/[0.1]"
             }`}
           >
-            LIVE
+            <Play className="h-3 w-3 fill-current text-sky-400" />
+            <span>Replay</span>
           </button>
         </div>
       </div>

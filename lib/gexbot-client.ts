@@ -502,7 +502,7 @@ export async function getGexData(
   }
 
   if (!hasKey) {
-    const msg = "Data Mode is set to LIVE, but no GEXBot API Key is configured.";
+    const msg = "Data Mode is set to LIVE, but no upstream API Key is configured.";
     if (cfg.fallbackToDemoOnError) {
       const demo = generateDemoGexPayload(upperTicker, pkg, category, msg);
       recordHealthEvent({
@@ -566,7 +566,7 @@ export async function getGexData(
       inc429: is429,
       lastUpstreamStatus: chainRes.status,
       lastUpstreamLatencyMs: chainRes.latencyMs,
-      lastError: chainRes.error || "Unknown GEXBot upstream failure",
+      lastError: chainRes.error || "Unknown upstream feed failure",
     });
 
     if (cfg.fallbackToDemoOnError) {
@@ -574,7 +574,7 @@ export async function getGexData(
         upperTicker,
         pkg,
         category,
-        `Upstream GEXBot fallback (${chainRes.error || "error"})`
+        `Upstream feed fallback (${chainRes.error || "error"})`
       );
       recordHealthEvent({
         incDemo: true,
@@ -582,7 +582,7 @@ export async function getGexData(
       });
       return demo;
     }
-    throw new Error(chainRes.error || "Failed to fetch live GEXBot data");
+    throw new Error(chainRes.error || "Failed to fetch live market data");
   }
 
   recordHealthEvent({

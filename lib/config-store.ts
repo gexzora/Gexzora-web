@@ -35,7 +35,7 @@ export const DEFAULT_CONFIG: AdminConfig = {
   maintenanceMode: false,
   announcementBanner: {
     enabled: true,
-    text: "Running in Demo Simulation Mode — add your GEXBot API Key in /admin to switch to live CBOE/OPRA gamma feeds.",
+    text: "Running in Demo Simulation Mode — add your live feed API key in /admin to switch to live CBOE/OPRA gamma feeds.",
     severity: "info",
   },
   features: {

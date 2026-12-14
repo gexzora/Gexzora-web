@@ -406,12 +406,12 @@ export default function AdminDashboardPage() {
   }
 
   const featureItems: { key: keyof FeatureFlags; label: string; desc: string }[] = [
-    { key: "classicGex", label: "Core Walls Tab", desc: "Daily OI & Volume GEX boundaries" },
-    { key: "stateGex", label: "Dealer Pulse Tab", desc: "Classified buyer vs. seller Greeks" },
+    { key: "classicGex", label: "Z-Gamma Tab", desc: "Daily OI & Volume GEX boundaries" },
+    { key: "stateGex", label: "D-Pulse Tab", desc: "Classified buyer vs. seller Greeks" },
     { key: "dex", label: "Delta Exposure (DEX)", desc: "Directional hedging exposure" },
     { key: "vanna", label: "Vanna Exposure", desc: "IV sensitivity exposure" },
     { key: "charm", label: "Charm Exposure", desc: "0DTE time-decay drift" },
-    { key: "maxChange", label: "Flow Velocity Hotspots", desc: "1m–30m Max GEX shifts" },
+    { key: "maxChange", label: "Velocity-X Hotspots", desc: "1m–30m Max GEX shifts" },
     { key: "intradayFlow", label: "Intraday TIDE Flow", desc: "Cumulative Net GEX timeline" },
     { key: "futuresConversion", label: "ES / NQ Futures Basis", desc: "SPX→ES & NDX→NQ mapping" },
     { key: "aiSummary", label: "Market Readout Brief", desc: "Plain-English regime summary" },
@@ -475,7 +475,7 @@ export default function AdminDashboardPage() {
             >
               FEED:{" "}
               {health?.lastModeUsed === "LIVE_GEXBOT"
-                ? "LIVE GEXBOT"
+                ? "LIVE FEED"
                 : "DEMO ENGINE"}
             </span>
             <button
@@ -612,11 +612,10 @@ export default function AdminDashboardPage() {
               <section className="space-y-5 rounded-2xl border border-white/[0.08] bg-[#070a10] p-5 xl:col-span-7">
                 <div className="border-b border-white/[0.07] pb-3">
                   <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-white">
-                    GEXBot v2 Credentials & Routing
+                    Market Data Feed Credentials & Routing
                   </h2>
                   <p className="mt-1 text-xs text-slate-400">
-                    In <strong>AUTO</strong> mode, GEXZORA runs Demo Simulation when no key is saved and automatically switches to live{" "}
-                    <code className="text-sky-300">api.gex.bot/v2</code> once a key is stored.
+                    In <strong>AUTO</strong> mode, GEXZORA runs Demo Simulation when no key is saved and automatically switches to the live upstream feed once a key is stored.
                   </p>
                 </div>
 
@@ -624,7 +623,7 @@ export default function AdminDashboardPage() {
                   {(
                     [
                       { id: "AUTO", title: "AUTO", sub: "Live if key set, else Demo" },
-                      { id: "LIVE", title: "FORCE LIVE", sub: "Strict GEXBot API only" },
+                      { id: "LIVE", title: "FORCE LIVE", sub: "Strict live upstream API only" },
                       { id: "DEMO", title: "FORCE DEMO", sub: "Simulated feed only" },
                     ] as const
                   ).map((m) => (
@@ -650,14 +649,14 @@ export default function AdminDashboardPage() {
 
                 <div className="space-y-2">
                   <label className="block font-mono text-[11px] font-semibold uppercase text-slate-400">
-                    GEXBot Bearer API Key
+                    Upstream Feed Bearer API Key
                   </label>
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       value={apiKeyInput}
                       onChange={(e) => setApiKeyInput(e.target.value)}
-                      placeholder="Paste GEXBot API key..."
+                      placeholder="Paste upstream API key..."
                       className="min-w-[240px] flex-1 rounded-xl border border-white/15 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
                     />
                     <button
@@ -666,7 +665,7 @@ export default function AdminDashboardPage() {
                         patchConfig(
                           { gexbotApiKey: apiKeyInput },
                           apiKeyInput.trim()
-                            ? "GEXBot API Key saved"
+                            ? "Upstream API Key saved"
                             : "API Key cleared"
                         )
                       }
@@ -707,7 +706,7 @@ export default function AdminDashboardPage() {
                     >
                       <div>
                         {testResult.authEndpointOk
-                          ? `OK • GEXBot SPX majors verified in ${testResult.latencyMs}ms`
+                          ? `OK • SPX majors verified in ${testResult.latencyMs}ms`
                           : `FAILED • ${testResult.error}`}
                       </div>
                       {testResult.sampleData && (
@@ -777,7 +776,7 @@ export default function AdminDashboardPage() {
                       Auto-Fallback to Demo on Upstream Failure
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      Prevents downtime if GEXBot returns HTTP 429 or times out
+                      Prevents downtime if upstream feed returns HTTP 429 or times out
                     </div>
                   </div>
                   <input

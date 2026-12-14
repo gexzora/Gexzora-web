@@ -12,6 +12,7 @@ import {
   Check,
   CheckCircle2,
   Code2,
+  Columns2,
   Copy,
   History,
   Layers,
@@ -43,13 +44,18 @@ import StrikeProfileChart, {
   formatCompactNumber,
   type StrikeMetricView,
 } from "./StrikeProfileChart";
-import StrikeMatrixTable from "./StrikeMatrixTable";
 import MultiTickerGrid, { type RadarTickerItem } from "./MultiTickerGrid";
 import OrderflowSubplots from "./OrderflowSubplots";
 import type { PlaybackSpeed } from "./PlaybackBar";
 import UnifiedGexCanvas from "./UnifiedGexCanvas";
 import GexControlSidebar, { type SidebarTabMode } from "./GexControlSidebar";
 import OfficialPageGuideModal from "./OfficialPageGuideModal";
+import FloatingReplayBar from "./FloatingReplayBar";
+import SplitWorkspace, {
+  SPLIT_MODULE_META,
+  type SplitModuleId,
+  type SplitPaneConfig,
+} from "./SplitWorkspace";
 import { ThemeToggleButton } from "./ThemeProvider";
 import { useClassicSettings } from "@/lib/classic-settings";
 import { HISTORY_UI_ENABLED, useMarketStatus } from "@/lib/market-status";
@@ -103,6 +109,115 @@ export default function GexTerminal({
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(256);
+  const [splitPanes, setSplitPanes] = useState<SplitPaneConfig[]>([]);
+  const splitView = splitPanes.length >= 2;
+  const [splitMenuOpen, setSplitMenuOpen] = useState(false);
+  const [splitMenuPos, setSplitMenuPos] = useState<{ left: number; top: number } | null>(null);
+  const splitBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [replayOpen, setReplayOpen] = useState(false);
+
+  const makeSplitPane = useCallback(
+    (mod: SplitModuleId, seedTicker?: string): SplitPaneConfig => ({
+      id: `${mod}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      module: mod,
+      ticker: seedTicker || ticker,
+      category,
+      showFutures: showFuturesOverlay,
+      barSource,
+      showPriors,
+      stateMetric,
+      pulseView: "ladder",
+    }),
+    [ticker, category, showFuturesOverlay, barSource, showPriors, stateMetric]
+  );
+
+  // Restore saved independent Split panes (strictly capped at 3 tabs max)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("gexzora.splitPanesV2");
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length >= 2) {
+        setSplitPanes((parsed as SplitPaneConfig[]).slice(0, 3));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const persistSplitPanes = (next: SplitPaneConfig[]) => {
+    try {
+      localStorage.setItem("gexzora.splitPanesV2", JSON.stringify(next.slice(0, 3)));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const activeSplitSeed: SplitModuleId =
+    primaryTab === "pulse"
+      ? "pulse"
+      : primaryTab === "velocity"
+      ? "velocity"
+      : primaryTab === "radar"
+      ? "radar"
+      : "walls";
+
+  const handleAddSplitTab = (mod: SplitModuleId) => {
+    setSplitMenuOpen(false);
+    const current =
+      splitPanes.length >= 2 ? splitPanes : [makeSplitPane(activeSplitSeed)];
+    if (current.some((p) => p.module === mod) || current.length >= 3) return;
+    const next = [...current, makeSplitPane(mod)].slice(0, 3);
+    setSplitPanes(next);
+    persistSplitPanes(next);
+  };
+
+  const handleExitSplit = (keepTab?: SplitModuleId) => {
+    setSplitMenuOpen(false);
+    setSplitPanes([]);
+    persistSplitPanes([]);
+    if (
+      keepTab === "walls" ||
+      keepTab === "pulse" ||
+      keepTab === "velocity" ||
+      keepTab === "radar"
+    ) {
+      setPrimaryTab(keepTab);
+    }
+  };
+
+  const handleUpdateSplitPane = (
+    slotIdx: number,
+    patch: Partial<SplitPaneConfig>
+  ) => {
+    const next = splitPanes.map((p, i) =>
+      i === slotIdx ? { ...p, ...patch } : p
+    );
+    setSplitPanes(next);
+    persistSplitPanes(next);
+  };
+
+  const handleCloseSplitPane = (slotIdx: number) => {
+    const remaining = splitPanes.filter((_, i) => i !== slotIdx);
+    if (remaining.length < 2) {
+      handleExitSplit(remaining[0]?.module);
+      return;
+    }
+    setSplitPanes(remaining);
+    persistSplitPanes(remaining);
+  };
+
+  // Auto-collapse sidebar only on ultra-narrow screens (<520px); keep both side-by-side on half-screen & desktop
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncCollapse = () => {
+      if (window.innerWidth < 520) setSidebarCollapsed(true);
+      else if (window.innerWidth >= 520) setSidebarCollapsed(false);
+    };
+    if (window.innerWidth < 520) setSidebarCollapsed(true);
+    window.addEventListener("resize", syncCollapse);
+    return () => window.removeEventListener("resize", syncCollapse);
+  }, []);
   const inFlightRef = useRef(false);
   const { settings, update: updateSettings, reset: resetSettings } =
     useClassicSettings();
@@ -135,11 +250,6 @@ export default function GexTerminal({
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(1);
-
-  // Mobile toggle for Dealer Pulse
-  const [mobilePulseView, setMobilePulseView] = useState<"ladder" | "table">(
-    "ladder"
-  );
 
   // Modals & Drawers
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -208,11 +318,19 @@ export default function GexTerminal({
     inFlightRef.current = true;
     try {
       const gexPromise = fetch(
-        `/api/gex?ticker=${encodeURIComponent(ticker)}&pkg=${activePkg}&category=${category}`,
+        `/api/gex?ticker=${encodeURIComponent(ticker)}&pkg=${
+          splitView ? "state" : activePkg
+        }&category=${category}`,
         { cache: "no-store" }
       );
+      const splitFlowPromise = splitView
+        ? fetch(
+            `/api/gex?ticker=${encodeURIComponent(ticker)}&pkg=orderflow&category=${category}`,
+            { cache: "no-store" }
+          )
+        : Promise.resolve(null);
       const radarPromise =
-        primaryTab === "radar"
+        !splitView && primaryTab === "radar"
           ? fetch(`/api/gex/radar?pkg=${activePkg}&category=${category}`, {
               cache: "no-store",
             })
@@ -221,8 +339,9 @@ export default function GexTerminal({
         ? fetch("/api/alerts", { cache: "no-store" })
         : Promise.resolve(null);
 
-      const [gexRes, radarRes, alertsRes] = await Promise.all([
+      const [gexRes, splitFlowRes, radarRes, alertsRes] = await Promise.all([
         gexPromise,
+        splitFlowPromise,
         radarPromise,
         alertsPromise,
       ]);
@@ -232,8 +351,18 @@ export default function GexTerminal({
         setErrorMsg(data.error || "Failed to load terminal feed");
         return;
       }
+      let nextPayload = data.payload;
+      if (splitFlowRes && splitFlowRes.ok) {
+        const flowJson = await splitFlowRes.json();
+        if (flowJson?.payload?.intradayFlow?.length) {
+          nextPayload = {
+            ...nextPayload,
+            intradayFlow: flowJson.payload.intradayFlow,
+          };
+        }
+      }
       setErrorMsg(null);
-      setPayload(data.payload);
+      setPayload(nextPayload);
       setPublicConfig(data.publicConfig);
       if (data.authContext) setAuthContext(data.authContext);
 
@@ -252,7 +381,7 @@ export default function GexTerminal({
       inFlightRef.current = false;
       setLoading(false);
     }
-  }, [ticker, activePkg, category, primaryTab, toolsOpen]);
+  }, [ticker, activePkg, category, primaryTab, toolsOpen, splitView, splitPanes]);
 
   useEffect(() => {
     let cancelled = false;
@@ -574,9 +703,9 @@ export default function GexTerminal({
 
   const modeTabs = (
     [
-      { id: "walls", title: "Core Walls", icon: BarChart3, enabled: features?.classicGex ?? true },
-      { id: "pulse", title: "Dealer Pulse", icon: Layers, enabled: features?.stateGex ?? true },
-      { id: "velocity", title: "Flow Velocity", icon: Activity, enabled: true },
+      { id: "walls", title: "Z-Gamma", icon: BarChart3, enabled: features?.classicGex ?? true },
+      { id: "pulse", title: "D-Pulse", icon: Layers, enabled: features?.stateGex ?? true },
+      { id: "velocity", title: "Velocity-X", icon: Activity, enabled: true },
       { id: "radar", title: "Market Radar", icon: LayoutGrid, enabled: true },
     ] as const
   ).filter((t) => t.enabled);
@@ -781,7 +910,7 @@ export default function GexTerminal({
                     href="/monitor"
                     className="block rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-amber-200 hover:bg-amber-400/20"
                   >
-                    Session Monitor (regime · walls · flow) →
+                    Gexzora Glimpz (regime · walls · flow) →
                   </Link>
                   <Link
                     href="/indicators"
@@ -848,12 +977,16 @@ export default function GexTerminal({
             <div className="flex items-center gap-1 overflow-x-auto">
               {modeTabs.map((tab) => {
                 const Icon = tab.icon;
-                const active = primaryTab === tab.id;
+                const active = !splitView && primaryTab === tab.id;
                 return (
                   <Link
                     key={tab.id}
                     href={TAB_TO_ROUTE[tab.id]}
-                    onClick={() => setPrimaryTab(tab.id)}
+                    onClick={() => {
+                      setSplitPanes([]);
+                      persistSplitPanes([]);
+                      setPrimaryTab(tab.id);
+                    }}
                     className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold transition ${
                       active
                         ? "border border-sky-400/50 bg-[#1d9bf0]/20 text-white"
@@ -869,12 +1002,41 @@ export default function GexTerminal({
                   </Link>
                 );
               })}
+              <button
+                ref={splitBtnRef}
+                type="button"
+                onClick={() => {
+                  const rect = splitBtnRef.current?.getBoundingClientRect();
+                  if (rect) {
+                    setSplitMenuPos({
+                      left: Math.max(8, Math.min(rect.left, window.innerWidth - 268)),
+                      top: rect.bottom + 8,
+                    });
+                  }
+                  setSplitMenuOpen((v) => !v);
+                }}
+                title="Split screen with another tab (max 3 tabs)"
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold transition ${
+                  splitView
+                    ? "border border-emerald-400/60 bg-emerald-500/20 text-white"
+                    : "text-slate-300 hover:bg-white/[0.04] hover:text-white"
+                }`}
+              >
+                <Columns2
+                  className={`h-3.5 w-3.5 ${
+                    splitView ? "text-emerald-400" : "text-slate-400"
+                  }`}
+                />
+                <span>
+                  {splitView ? `Split (${splitPanes.length}/3)` : "Split"}
+                </span>
+              </button>
               <Link
                 href="/monitor"
                 className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold text-amber-300/90 transition hover:bg-amber-400/10 hover:text-amber-200"
               >
                 <Gauge className="h-3.5 w-3.5 text-amber-400" />
-                <span>Session Monitor</span>
+                <span>Gexzora Glimpz</span>
               </Link>
             </div>
           </div>
@@ -965,6 +1127,20 @@ export default function GexTerminal({
             >
               <History className="h-3 w-3 text-sky-400" />
               <span>History</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReplayOpen((v) => !v)}
+              title="Open floating draggable Session Replay controls (works across all panes)"
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold transition ${
+                replayOpen || replayIndex !== null
+                  ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                  : "border-white/15 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08]"
+              }`}
+            >
+              <Play className="h-3 w-3 fill-current text-sky-400" />
+              <span>Replay</span>
             </button>
 
             <button
@@ -1107,13 +1283,37 @@ export default function GexTerminal({
         </div>
       )}
 
-      {/* MAIN GEXBOT-STYLE SPLIT TERMINAL FRAME */}
-      <div className="flex flex-1 flex-col lg:flex-row">
+      {/* MAIN GEXBOT-STYLE SPLIT TERMINAL FRAME (Side-by-side on >=768px, slide-over drawer on mobile) */}
+      <div className="relative flex flex-1 flex-row overflow-hidden">
         {/* Left Main Content Canvas */}
         <main className="min-w-0 flex-1">
+          {/* VERTICAL SPLIT WORKSPACE (2 or 3 Independent Columns Max, Common Replay Only) */}
+          {payload && splitView && (
+            <SplitWorkspace
+              panes={splitPanes}
+              tickers={tickersList}
+              pollSeconds={publicConfig?.rthPollSeconds ?? 1}
+              autoRefresh={autoRefresh}
+              replayIndex={replayIndex}
+              isPlaying={isPlaying}
+              historyDate={historyDate}
+              availableDates={availableDates}
+              historyLoading={dateLoading}
+              onChangeHistoryDate={handleChangeHistoryDate}
+              onUpdatePane={handleUpdateSplitPane}
+              onClosePane={handleCloseSplitPane}
+              onOpenGuide={() => setGuideOpen(true)}
+              settings={settings}
+              onChangeSettings={updateSettings}
+              onResetSettings={resetSettings}
+              marketLabel={market?.phase === "open" ? null : market?.label ?? null}
+              features={features}
+            />
+          )}
+
           {/* TAB 1: UNIFIED GEXBOT CLASSIC CANVAS */}
-          {payload && primaryTab === "walls" && (
-            <div className="h-[560px] lg:h-[calc(100vh-45px)]">
+          {payload && !splitView && primaryTab === "walls" && (
+            <div className="h-[calc(100vh-45px)]">
               <UnifiedGexCanvas
                 ticker={payload.ticker}
                 spot={displaySpot}
@@ -1146,11 +1346,11 @@ export default function GexTerminal({
           )}
 
           {/* TAB 2: DEALER PULSE (STATE & GREEKS) */}
-          {payload && primaryTab === "pulse" && (
+          {payload && !splitView && primaryTab === "pulse" && (
             <div className="space-y-4 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-500/25 bg-[#070b14] px-4 py-3">
                 <div className="max-w-2xl text-xs text-slate-300">
-                  <strong className="text-sky-300">Dealer Pulse:</strong>{" "}
+                  <strong className="text-sky-300">D-Pulse:</strong>{" "}
                   {stateMetricOptions.find((x) => x.id === stateMetric)?.plainHint}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -1173,75 +1373,26 @@ export default function GexTerminal({
                 </div>
               </div>
 
-              <div className="flex rounded-xl border border-white/10 bg-[#080b12] p-1 font-mono text-xs lg:hidden">
-                <button
-                  onClick={() => setMobilePulseView("ladder")}
-                  className={`flex-1 rounded-lg py-2 font-semibold ${
-                    mobilePulseView === "ladder"
-                      ? "bg-[#1d9bf0]/20 text-sky-300"
-                      : "text-slate-400"
-                  }`}
-                >
-                  Greek Ladder
-                </button>
-                <button
-                  onClick={() => setMobilePulseView("table")}
-                  className={`flex-1 rounded-lg py-2 font-semibold ${
-                    mobilePulseView === "table"
-                      ? "bg-[#1d9bf0]/20 text-sky-300"
-                      : "text-slate-400"
-                  }`}
-                >
-                  Full Strike Matrix
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div
-                  className={`flex h-[480px] flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#070a10] lg:col-span-5 lg:flex lg:h-[580px] ${
-                    mobilePulseView === "ladder" ? "flex" : "hidden"
-                  }`}
-                >
-                  <div className="border-b border-white/[0.08] bg-[#0b0f17] px-3.5 py-2.5 text-xs font-bold text-white">
-                    {stateMetricOptions.find((x) => x.id === stateMetric)?.label}
-                  </div>
-                  <div className="flex-1 overflow-hidden">
-                    <StrikeProfileChart
-                      strikes={payload.strikes}
-                      spot={displaySpot}
-                      majors={payload.majors}
-                      metric={stateMetric}
-                      basis={convAdditive}
-                      multiplier={convMultiplier}
-                    />
-                  </div>
+              <div className="flex h-[580px] flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#070a10]">
+                <div className="border-b border-white/[0.08] bg-[#0b0f17] px-3.5 py-2.5 text-xs font-bold text-white">
+                  {stateMetricOptions.find((x) => x.id === stateMetric)?.label}
                 </div>
-
-                <div
-                  className={`flex h-[480px] flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#070a10] lg:col-span-7 lg:flex lg:h-[580px] ${
-                    mobilePulseView === "table" ? "flex" : "hidden"
-                  }`}
-                >
-                  <div className="border-b border-white/[0.08] bg-[#0b0f17] px-3.5 py-2.5 text-xs font-bold text-white">
-                    All Price Levels (Tap header to sort)
-                  </div>
-                  <div className="flex-1 overflow-hidden">
-                    <StrikeMatrixTable
-                      strikes={payload.strikes}
-                      spot={displaySpot}
-                      majors={payload.majors}
-                      features={features}
-                      basis={convAdditive}
-                      multiplier={convMultiplier}
-                    />
-                  </div>
+                <div className="flex-1 overflow-hidden">
+                  <StrikeProfileChart
+                    strikes={payload.strikes}
+                    spot={displaySpot}
+                    majors={payload.majors}
+                    metric={stateMetric}
+                    basis={convAdditive}
+                    multiplier={convMultiplier}
+                  />
                 </div>
               </div>
             </div>
           )}
 
           {/* TAB 3: FLOW VELOCITY (ORDERFLOW) */}
-          {payload && primaryTab === "velocity" && (
+          {payload && !splitView && primaryTab === "velocity" && (
             <div className="space-y-4 p-4">
               <OrderflowSubplots
                 points={payload.intradayFlow}
@@ -1316,7 +1467,7 @@ export default function GexTerminal({
           )}
 
           {/* TAB 4: MARKET RADAR */}
-          {primaryTab === "radar" && (
+          {payload && !splitView && primaryTab === "radar" && (
             <div className="space-y-3 p-4">
               <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#080b12] px-4 py-2.5 text-xs text-slate-300">
                 <span>Tap any ticker card to open its full chart.</span>
@@ -1338,20 +1489,25 @@ export default function GexTerminal({
           )}
         </main>
 
-        {/* RIGHT GEXBOT-STYLE CONTROL PANEL (Resizable + Collapsible on desktop) */}
-        {!sidebarCollapsed && (
+        {/* RIGHT GEXBOT-STYLE CONTROL PANEL (Hidden in Split View so each split column uses its own controls) */}
+        {!splitView && !sidebarCollapsed && (
           <>
+            <div
+              onClick={() => setSidebarCollapsed(true)}
+              className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] min-[520px]:hidden"
+            />
             <div
               role="separator"
               aria-orientation="vertical"
               title="Drag to resize sidebar (double-click to reset)"
               onPointerDown={handleStartSidebarResize}
               onDoubleClick={() => setSidebarWidth(256)}
-              className="hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-[#060910] transition-colors hover:bg-sky-500/35 lg:flex"
+              className="hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-[#060910] transition-colors hover:bg-sky-500/35 md:flex"
             >
               <div className="h-8 w-0.5 rounded-full bg-white/15" />
             </div>
-            <GexControlSidebar
+            <div className="fixed inset-y-0 right-0 z-50 h-full min-[520px]:static min-[520px]:z-auto min-[520px]:h-[calc(100vh-45px)]">
+              <GexControlSidebar
               ticker={ticker}
               widthPx={sidebarWidth}
             tickers={tickersList}
@@ -1372,16 +1528,127 @@ export default function GexTerminal({
             }
             onOpenGuide={() => setGuideOpen(true)}
             onOpenTools={() => setToolsOpen(true)}
-            onSelectReplayIndex={handleSelectReplayIndex}
-            onTogglePlay={handleTogglePlay}
-            onCycleSpeed={handleCycleSpeed}
+            replayOpen={replayOpen}
+            onOpenReplay={() => setReplayOpen((v) => !v)}
             onJumpLive={handleJumpLive}
             settings={settings}
             historyDate={historyDate}
             />
+            </div>
           </>
         )}
       </div>
+
+      {/* Choose Tab to Split Menu (Fixed-positioned outside overflow-x-auto header so never clipped) */}
+      {splitMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setSplitMenuOpen(false)}
+          />
+          <div
+            role="menu"
+            aria-label="Choose Tab to Split"
+            style={
+              splitMenuPos
+                ? { left: splitMenuPos.left, top: splitMenuPos.top }
+                : { left: 320, top: 52 }
+            }
+            className="fixed z-50 w-64 rounded-xl border border-white/15 bg-[#080c15] p-2.5 font-mono text-[11px] shadow-2xl"
+          >
+            {(() => {
+              const currentModules: SplitModuleId[] =
+                splitPanes.length >= 2
+                  ? splitPanes.map((p) => p.module)
+                  : [activeSplitSeed];
+              const isMax = currentModules.length >= 3;
+              const available = SPLIT_MODULE_META.filter(
+                (m) => !currentModules.includes(m.id)
+              );
+              return (
+                <>
+                  <div className="mb-2 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    <span>
+                      {isMax
+                        ? "Max 3 Tabs Active"
+                        : `Pick Tab #${currentModules.length + 1} to Split`}
+                    </span>
+                    <span className="text-sky-300">
+                      {currentModules.length}/3
+                    </span>
+                  </div>
+
+                  {!isMax ? (
+                    <div className="space-y-1">
+                      {available.map((m) => {
+                        const ModIcon = m.icon;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => handleAddSplitTab(m.id)}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-slate-200 transition hover:bg-white/[0.07] hover:text-white"
+                          >
+                            <span className="flex items-center gap-2 font-bold">
+                              <ModIcon className="h-3.5 w-3.5 text-sky-400" />
+                              {m.label}
+                            </span>
+                            <span className="text-[9px] text-emerald-300">
+                              + Add
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-2 text-[10px] text-amber-200">
+                      Maximum 3 split tabs allowed. Close any pane (×) to swap.
+                    </div>
+                  )}
+
+                  {splitView && (
+                    <div className="mt-2 border-t border-white/10 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => handleExitSplit(currentModules[0])}
+                        className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-center text-[10px] font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white"
+                      >
+                        Reset to Single Tab
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        </>
+      )}
+
+      {/* Unified Floating Draggable Replay Control (Works across all panes & tabs) */}
+      <FloatingReplayBar
+        open={replayOpen}
+        onClose={() => setReplayOpen(false)}
+        totalFrames={flowPoints.length}
+        activeFrameIdx={
+          replayIndex !== null && flowPoints.length > 0
+            ? Math.max(0, Math.min(flowPoints.length - 1, replayIndex))
+            : Math.max(0, flowPoints.length - 1)
+        }
+        isReplaying={replayIndex !== null}
+        isPlaying={isPlaying}
+        speed={playbackSpeed}
+        timeStr={
+          flowPoints[
+            replayIndex !== null && flowPoints.length > 0
+              ? Math.max(0, Math.min(flowPoints.length - 1, replayIndex))
+              : Math.max(0, flowPoints.length - 1)
+          ]?.timeLabel || "—"
+        }
+        onSelectReplayIndex={handleSelectReplayIndex}
+        onTogglePlay={handleTogglePlay}
+        onCycleSpeed={handleCycleSpeed}
+        onJumpLive={handleJumpLive}
+      />
     </div>
   );
 }

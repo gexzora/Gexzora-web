@@ -15,23 +15,23 @@ const TABS = [
   {
     id: "walls",
     code: "01",
-    label: "Core Walls",
+    label: "Z-Gamma",
     icon: BarChart3,
     headline: "Exact Ceilings, Floors & Calm Flip Line on Your Chart",
     description:
-      "Core Walls gives you today's Call Ceiling, Put Floor, and Flip Line right on top of candlesticks—plus instant ES/NQ futures prices and a full GEXBot-style Playback scrubber.",
+      "Z-Gamma gives you today's Call Ceiling, Put Floor, and Flip Line right on top of candlesticks—plus instant ES/NQ futures prices and a full interactive Playback scrubber.",
     metrics: [
       { k: "KEY LINES", v: "Ceiling / Floor / Flip" },
       { k: "REPLAY", v: "Play / Pause Bar-by-Bar" },
       { k: "EXPORT", v: "TradingView Pine" },
     ],
     ctaHref: "/terminal?tab=walls",
-    ctaLabel: "Open Core Walls",
+    ctaLabel: "Open Z-Gamma",
   },
   {
     id: "pulse",
     code: "02",
-    label: "Dealer Pulse",
+    label: "D-Pulse",
     icon: Layers,
     headline: "See Who's Winning at Every Price in Plain English",
     description:
@@ -42,12 +42,12 @@ const TABS = [
       { k: "EXPIRIES", v: "Today / Week / All" },
     ],
     ctaHref: "/terminal?tab=pulse",
-    ctaLabel: "Open Dealer Pulse",
+    ctaLabel: "Open D-Pulse",
   },
   {
     id: "velocity",
     code: "03",
-    label: "Flow Velocity",
+    label: "Velocity-X",
     icon: Activity,
     headline: "Watch Option Money Speed Unfold Step-by-Step",
     description:
@@ -58,7 +58,7 @@ const TABS = [
       { k: "ACCESS", v: "No Sign-In Needed" },
     ],
     ctaHref: "/terminal?tab=velocity",
-    ctaLabel: "Open Flow Velocity",
+    ctaLabel: "Open Velocity-X",
   },
   {
     id: "desktop",
@@ -162,7 +162,7 @@ export default function ShowcaseMotionStage() {
               {active.id === "walls" && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-[10px] text-slate-400">
-                    <span>CORE WALLS • DUAL OI + VOLUME LADDER</span>
+                    <span>Z-GAMMA • DUAL OI + VOLUME LADDER</span>
                     <span className="text-emerald-400">SPOT 6042.50</span>
                   </div>
                   {[
@@ -214,7 +214,7 @@ export default function ShowcaseMotionStage() {
               {active.id === "pulse" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[10px] text-slate-400">
-                    <span>DEALER PULSE • CLASSIFIED GREEKS MATRIX</span>
+                    <span>D-PULSE • CLASSIFIED GREEKS MATRIX</span>
                     <span className="text-sky-300">REAL-TIME FLOW</span>
                   </div>
                   <div className="grid grid-cols-4 gap-2 text-[10px]">
@@ -270,7 +270,7 @@ export default function ShowcaseMotionStage() {
               {active.id === "velocity" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[10px] text-slate-400">
-                    <span>FLOW VELOCITY • INTRADAY HEDGING SPEED</span>
+                    <span>VELOCITY-X • INTRADAY HEDGING SPEED</span>
                     <span className="text-emerald-400">AGG DEX +2.67M</span>
                   </div>
                   <div className="flex h-36 items-center gap-1.5 rounded-xl border border-white/[0.07] bg-black/50 px-4">

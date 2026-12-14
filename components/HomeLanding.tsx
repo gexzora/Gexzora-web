@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import type { GexTerminalPayload, PlanConfig } from "@/lib/types";
 import GexzoraBrand from "./GexzoraBrand";
-import { ThemeToggleButton } from "./ThemeProvider";
+import SiteNavbar from "./SiteNavbar";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import type { RadarTickerItem } from "./MultiTickerGrid";
 import { ScrollProgressBeam, SpotlightCard } from "./MotionPrimitives";
@@ -151,19 +151,19 @@ export default function HomeLanding() {
       pro: "Ultra-Low Latency (Live)",
     },
     {
-      feature: "Core Walls Engine (OI & Vol)",
+      feature: "Z-Gamma Engine (OI & Vol)",
       free: "0DTE Only",
       core: "Full Suite + Candles",
       pro: "Full Suite + ES/NQ Overlay",
     },
     {
-      feature: "Dealer Pulse Engine (GEX, DEX, Vanna, Charm)",
+      feature: "D-Pulse Engine (GEX, DEX, Vanna, Charm)",
       free: "—",
       core: "Gamma + DEX",
       pro: "Full 4-Greek Heat Matrix",
     },
     {
-      feature: "Flow Velocity Engine (Agg DEX + Impulse)",
+      feature: "Velocity-X Engine (Agg DEX + Impulse)",
       free: "—",
       core: "Included",
       pro: "Full Velocity + Hotspots",
@@ -202,20 +202,20 @@ export default function HomeLanding() {
 
   const faqs = [
     {
-      q: "What do Core Walls, Dealer Pulse, and Flow Velocity show?",
-      a: "Core Walls shows today's key price Ceiling (Call Wall), Floor (Put Wall), and Calm/Volatile Flip Line. Dealer Pulse reveals whether big traders are bullish or bearish at every strike price. Flow Velocity tracks live option money speed over time—complete with interactive GEXBot-style Session Playback.",
+      q: "What do Z-Gamma, D-Pulse, and Velocity-X show?",
+      a: "Z-Gamma shows today's key price Ceiling (Call Wall), Floor (Put Wall), and Calm/Volatile Flip Line. D-Pulse reveals whether big traders are bullish or bearish at every strike price. Velocity-X tracks live option money speed over time—complete with interactive Session Playback.",
     },
     {
       q: "Do I need an account or separate options data feed to explore?",
       a: "No! You can open the Web Terminal, NinjaTrader 8 & ATAS hub, and Pricing pages right away with no sign-in required. Desktop add-ons connect directly through GEXZORA without a separate OPRA options feed.",
     },
     {
-      q: "What happens before I add a GEXBot API key?",
-      a: "In AUTO mode, GEXZORA runs a deterministic Demo Simulation Engine so every view—Web Terminal, Indicators Bridge, and Pricing previews—works immediately. As soon as you save your GEXBot key in /admin, live feeds activate.",
+      q: "What happens before I configure a live market feed key?",
+      a: "In AUTO mode, GEXZORA runs a deterministic Demo Simulation Engine so every view—Web Terminal, Indicators Bridge, and Pricing previews—works immediately. As soon as you save your live feed key in /admin, live feeds activate.",
     },
     {
-      q: "What about GEXBot commercial redistribution licensing?",
-      a: "Personal GEXBot plans cover individual trading only. Before launching a multi-user SaaS publicly, obtain a Single-Key or Managed-Key commercial license from GEXBot (admin@gexbot.com).",
+      q: "What about commercial data licensing?",
+      a: "Personal plans cover individual trading only. Before launching a multi-user SaaS publicly, ensure you hold the appropriate commercial data distribution license.",
     },
   ];
 
@@ -238,64 +238,8 @@ export default function HomeLanding() {
         aria-hidden
       />
 
-      {/* Sticky Glass Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#04060b]/80 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/">
-            <GexzoraBrand subtitle="GEX + ORDERFLOW SUITE" />
-          </Link>
-
-          <nav className="hidden items-center gap-7 font-mono text-[11px] tracking-wider text-slate-400 md:flex">
-            <Link href="/classic" className="transition hover:text-white">
-              TERMINAL
-            </Link>
-            <Link href="/monitor" className="text-amber-300 transition hover:text-white">
-              SESSION MONITOR
-            </Link>
-            <Link href="/indicators" className="text-sky-300 transition hover:text-white">
-              NT8 & ATAS
-            </Link>
-            <Link href="/billing" className="transition hover:text-white">
-              PLANS
-            </Link>
-            <a href="#pricing" className="transition hover:text-white">
-              PRICING
-            </a>
-            <a href="#faq" className="transition hover:text-white">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <ThemeToggleButton />
-            <Link
-              href="/monitor"
-              className="hidden rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-amber-200 transition hover:bg-amber-400/20 lg:inline-block"
-            >
-              MONITOR
-            </Link>
-            <Link
-              href="/login"
-              className="hidden rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white lg:inline-block"
-            >
-              LOGIN
-            </Link>
-            <Link
-              href="/admin"
-              className="hidden rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white sm:inline-block"
-            >
-              ADMIN
-            </Link>
-            <Link
-              href="/classic"
-              className="group inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-gradient-to-r from-[#1d9bf0] to-blue-600 px-4 py-1.5 font-bold text-white shadow-[0_0_24px_rgba(29,155,240,0.35)] transition hover:brightness-110"
-            >
-              <span>OPEN TERMINAL</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      {/* Restructured Sticky Glass Navbar */}
+      <SiteNavbar subtitle="GEX + ORDERFLOW SUITE" />
 
       {/* Live API Ticker Marquee (Only shown when live GEXBot data is active; otherwise clean capability strip) */}
       <div className="relative z-10 overflow-hidden border-b border-white/[0.06] bg-[#05070c]/90 py-2">
@@ -461,7 +405,7 @@ export default function HomeLanding() {
                 <BarChart3 className="h-5 w-5 text-emerald-400" />
               </div>
               <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Core Walls
+                Z-Gamma
               </h3>
               <p className="mt-1 font-mono text-[11px] text-emerald-300">
                 Ceilings, Floors &amp; Flip Line
@@ -473,11 +417,11 @@ export default function HomeLanding() {
                 href="/classic"
                 className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
               >
-                Open Core Walls <ArrowRight className="h-3.5 w-3.5" />
+                Open Z-Gamma <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </SpotlightCard>
 
-            {/* Engine 2: Dealer Pulse */}
+            {/* Engine 2: D-Pulse */}
             <SpotlightCard delay={0.1} className="p-6">
               <div className="flex items-center justify-between">
                 <span className="rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
@@ -486,7 +430,7 @@ export default function HomeLanding() {
                 <Layers className="h-5 w-5 text-sky-400" />
               </div>
               <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Dealer Pulse
+                D-Pulse
               </h3>
               <p className="mt-1 font-mono text-[11px] text-sky-300">
                 Gamma, Delta, Vanna &amp; Charm
@@ -498,11 +442,11 @@ export default function HomeLanding() {
                 href="/state"
                 className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
               >
-                Open Dealer Pulse <ArrowRight className="h-3.5 w-3.5" />
+                Open D-Pulse <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </SpotlightCard>
 
-            {/* Engine 3: Flow Velocity */}
+            {/* Engine 3: Velocity-X */}
             <SpotlightCard delay={0.15} className="p-6">
               <div className="flex items-center justify-between">
                 <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
@@ -511,7 +455,7 @@ export default function HomeLanding() {
                 <Activity className="h-5 w-5 text-amber-300" />
               </div>
               <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Flow Velocity
+                Velocity-X
               </h3>
               <p className="mt-1 font-mono text-[11px] text-amber-300">
                 Intraday Hedging Speed
@@ -523,11 +467,11 @@ export default function HomeLanding() {
                 href="/orderflow"
                 className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
               >
-                Launch Flow Velocity <ArrowRight className="h-3.5 w-3.5" />
+                Launch Velocity-X <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </SpotlightCard>
 
-            {/* Engine 4: Session Monitor */}
+            {/* Engine 4: Gexzora Glimpz */}
             <SpotlightCard delay={0.2} className="p-6">
               <div className="flex items-center justify-between">
                 <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
@@ -536,7 +480,7 @@ export default function HomeLanding() {
                 <Gauge className="h-5 w-5 text-amber-300" />
               </div>
               <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Session Monitor
+                Gexzora Glimpz
               </h3>
               <p className="mt-1 font-mono text-[11px] text-amber-200">
                 10-Second Regime &amp; Playbook
@@ -548,7 +492,7 @@ export default function HomeLanding() {
                 href="/monitor"
                 className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-300 hover:text-white"
               >
-                Open Session Monitor <ArrowRight className="h-3.5 w-3.5" />
+                Open Gexzora Glimpz <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </SpotlightCard>
           </div>
@@ -691,12 +635,12 @@ export default function HomeLanding() {
             {
               icon: Server,
               title: "1. Zero-Key-Exposure Proxy",
-              desc: "Your GEXBot Bearer key remains encrypted server-side. Responses are cached with configurable TTLs to protect upstream quotas.",
+              desc: "Your API credentials remain encrypted server-side. Responses are cached with configurable TTLs to protect upstream quotas.",
             },
             {
               icon: Cpu,
               title: "2. Auto Demo ↔ Live Switch",
-              desc: "Runs realistic market simulation until you paste your GEXBot key in /admin—zero broken charts or downtime.",
+              desc: "Runs realistic market simulation until you configure your live feed key in /admin—zero broken charts or downtime.",
             },
             {
               icon: Bell,
@@ -732,7 +676,7 @@ export default function HomeLanding() {
                 Transparent Plans & Full Spec Matrix
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                Start in Demo mode free, or unlock Core Walls, Dealer Pulse, Flow Velocity, and the NT8 & ATAS Orderflow Suite.
+                Start in Demo mode free, or unlock Z-Gamma, D-Pulse, Velocity-X, and the NT8 &amp; ATAS Orderflow Suite.
               </p>
             </div>
 
@@ -777,20 +721,20 @@ export default function HomeLanding() {
                 plan.id === "free"
                   ? [
                       "SPY & QQQ Delayed / Demo Feed",
-                      "Core Walls (0DTE Gamma & OI)",
+                      "Z-Gamma (0DTE Gamma & OI)",
                       "Call Wall, Put Wall & Zero Gamma",
                       "1 Concurrent Device Session",
                     ]
                   : plan.id === "core"
                   ? [
                       "All Enabled Tickers (SPX, NDX, Mag 7)",
-                      "Core Walls + Dealer Pulse (γ & DEX)",
-                      "Flow Velocity Subplots & Hotspots",
+                      "Z-Gamma + D-Pulse (γ & DEX)",
+                      "Velocity-X Subplots & Hotspots",
                       "NT8 / ATAS CSV & PineScript v5 Export",
                       "2 Concurrent Device Sessions",
                     ]
                   : [
-                      "Ultra-Low Latency Live GEXBot Stream",
+                      "Ultra-Low Latency Live Options Stream",
                       "All 4 Web Views: Classic, State, Orderflow & Monitor",
                       "NT8 & ATAS: Big Trades, Footprint, Heatmap, VP & TPO",
                       "Full Greeks: DEX, Vanna & Charm Heat Matrix",
@@ -994,7 +938,7 @@ export default function HomeLanding() {
           <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
             <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
             <span>
-              Informational analytics only — not financial advice. Powered by GEXBot v2 Proxy.
+              Informational analytics only — not financial advice.
             </span>
           </div>
           <div className="flex gap-5 font-mono text-xs text-slate-400">
@@ -1002,7 +946,7 @@ export default function HomeLanding() {
               Terminal
             </Link>
             <Link href="/monitor" className="hover:text-white">
-              Session Monitor
+              Gexzora Glimpz
             </Link>
             <Link href="/indicators" className="hover:text-white">
               NT8 & ATAS

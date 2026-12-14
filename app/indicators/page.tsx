@@ -1,5 +1,5 @@
-import IndicatorsHub from "@/components/IndicatorsHub";
+import IndicatorsMarketplace from "@/components/IndicatorsMarketplace";
 
 export default function IndicatorsPage() {
-  return <IndicatorsHub />;
+  return <IndicatorsMarketplace />;
 }

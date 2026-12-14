@@ -24,7 +24,7 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "GEXZORA | Institutional Gamma Exposure & Options Terminal",
   description:
-    "Real-time Gamma Exposure (GEX), Dealer Walls, Zero Gamma Flip, Intraday Hedging Flow, and Options Greeks Terminal powered by GEXBot.",
+    "Real-time Gamma Exposure (GEX), Dealer Walls, Zero Gamma Flip, Intraday Hedging Flow, and Options Greeks Terminal.",
 };
 
 export default function RootLayout({

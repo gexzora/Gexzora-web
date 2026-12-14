@@ -210,11 +210,12 @@ export default function UnifiedGexCanvas({
     majors.zeroGamma > 0 ? majors.zeroGamma : effectiveSpot;
 
   const { width, height } = dims;
-  const padL = 74;
-  const padR = 114;
+  const compact = width < 560;
+  const padL = compact ? 58 : 74;
+  const padR = compact ? 92 : 114;
   const padT = 28;
   const padB = 28;
-  const innerW = Math.max(200, width - padL - padR);
+  const innerW = Math.max(120, width - padL - padR);
   const innerH = Math.max(180, height - padT - padB);
   const xZero = padL + innerW * 0.48;
 
@@ -756,14 +757,9 @@ export default function UnifiedGexCanvas({
         settings.font === "mono" ? "gz-font-mono" : "gz-font-sans"
       } ${isFullscreen ? "fixed inset-0 z-50" : ""}`}
     >
-      {/* Single-line OHLC status bar + session date controls */}
+      {/* Single-line toolbar controls + session date controls */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/[0.06] bg-[#060910] px-3 py-1.5 text-[11.5px] tabular-nums">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-          <span className="font-semibold tracking-wide text-white">
-            {showFuturesOverlay && futures
-              ? `${ticker} ➔ ${futures.contract || futures.futuresSymbol}`
-              : `${ticker} · Classic`}
-          </span>
           {historyDate && (
             <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
               Historical · {historyDate}
@@ -772,29 +768,6 @@ export default function UnifiedGexCanvas({
           {replayIndex !== null && (
             <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
               REPLAY {replayIndex + 1}/{points.length}
-            </span>
-          )}
-          {activeCandle && (
-            <span className="text-slate-400">
-              <span className="text-slate-300">
-                {fmtFull(activeCandle.timestamp)}
-              </span>{" "}
-              <span className="text-slate-500">O</span>{" "}
-              <strong className="font-semibold text-slate-100">
-                {fmtPrice(activeCandle.open ?? activeCandle.spot)}
-              </strong>{" "}
-              <span className="text-slate-500">H</span>{" "}
-              <strong className="font-semibold text-emerald-300">
-                {fmtPrice(activeCandle.high ?? activeCandle.spot)}
-              </strong>{" "}
-              <span className="text-slate-500">L</span>{" "}
-              <strong className="font-semibold text-rose-300">
-                {fmtPrice(activeCandle.low ?? activeCandle.spot)}
-              </strong>{" "}
-              <span className="text-slate-500">C</span>{" "}
-              <strong className="font-semibold text-cyan-300">
-                {fmtPrice(activeCandle.close ?? activeCandle.spot)}
-              </strong>
             </span>
           )}
           {!simple && hoveredStrike && strikes.length > 0 && (
@@ -811,7 +784,7 @@ export default function UnifiedGexCanvas({
           )}
         </div>
 
-        <div className="flex flex-nowrap items-center gap-2 text-[11px] text-slate-500">
+        <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] text-slate-500">
           {!historyDate && updatedAt ? (
             <span title="Last feed update" className="hidden whitespace-nowrap 2xl:inline">
               upd {fmtFull(updatedAt)}
