@@ -15,14 +15,18 @@ import {
   Play,
   RefreshCw,
   Settings,
+  Share2,
   TrendingDown,
   TrendingUp,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
 import { ThemeToggleButton } from "./ThemeProvider";
+import { downloadLevelShareCard, playLevelChime } from "@/lib/level-share-card";
 import { PlaybookSection } from "./MonitorPlaybook";
 import {
   FLOW_MEANING,
@@ -253,6 +257,37 @@ export default function SessionMonitor() {
   const market = useMarketStatus();
   const feedLive = payload?.source === "LIVE_GEXBOT";
   const isLive = feedLive && market?.phase === "open";
+  const [soundAlerts, setSoundAlerts] = useState(false);
+  const lastChimeAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!payload || !model) return;
+    document.title = `${symbol} ${model.regime.spot.toFixed(2)} · ${model.regime.state.toUpperCase()} | GEXZORA`;
+
+    if (soundAlerts) {
+      const now = Date.now();
+      if (now - lastChimeAtRef.current > 60_000) {
+        const spot = payload.spot;
+        const tol = spot * 0.0005;
+        if (Math.abs(spot - payload.majors.callWall) <= tol) {
+          lastChimeAtRef.current = now;
+          playLevelChime("ceiling");
+        } else if (Math.abs(spot - payload.majors.putWall) <= tol) {
+          lastChimeAtRef.current = now;
+          playLevelChime("floor");
+        } else if (Math.abs(spot - payload.majors.zeroGamma) <= tol) {
+          lastChimeAtRef.current = now;
+          playLevelChime("flip");
+        }
+      }
+    }
+  }, [payload, model, symbol, soundAlerts]);
+
+  useEffect(() => {
+    return () => {
+      document.title = "GEXZORA | Gexzora Glimpz — Regime, Walls & Flow";
+    };
+  }, []);
 
   const playbook = useMemo(
     () => (model ? buildPlaybook(model, { feedLive: !!feedLive }) : null),
@@ -443,6 +478,48 @@ export default function SessionMonitor() {
 
             <button
               type="button"
+              onClick={() => setSoundAlerts((v) => !v)}
+              title={
+                soundAlerts
+                  ? "Mute level proximity chime"
+                  : "Enable audio chime when price touches key walls"
+              }
+              aria-label="Toggle level audio chime"
+              className={`hidden items-center rounded-lg border px-2 py-1.5 transition sm:inline-flex ${
+                soundAlerts
+                  ? "border-sky-400/60 bg-sky-500/20 text-sky-200"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
+              }`}
+            >
+              {soundAlerts ? (
+                <Volume2 className="h-3.5 w-3.5 text-sky-300" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!payload}
+              onClick={() => {
+                if (payload) {
+                  downloadLevelShareCard(payload, {
+                    showFutures: applyFutures,
+                    regimeLabel: model
+                      ? `${model.regime.state.toUpperCase()} (${model.regime.conviction.toUpperCase()})`
+                      : undefined,
+                  });
+                }
+              }}
+              title="Download shareable PNG level card"
+              className="hidden items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-bold text-slate-200 hover:bg-white/[0.08] disabled:opacity-40 sm:inline-flex"
+            >
+              <Share2 className="h-3 w-3 text-sky-400" />
+              <span>Share</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setGuideOpen(true)}
               className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 font-bold text-emerald-300 hover:bg-emerald-500/25"
             >
@@ -544,6 +621,48 @@ export default function SessionMonitor() {
                   : ""}
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setSoundAlerts((v) => !v)}
+              title={
+                soundAlerts
+                  ? "Mute level proximity chime"
+                  : "Enable audio chime when price touches key walls"
+              }
+              aria-label="Toggle level audio chime"
+              className={`hidden items-center rounded-lg border px-2 py-1.5 transition sm:inline-flex ${
+                soundAlerts
+                  ? "border-sky-400/60 bg-sky-500/20 text-sky-200"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
+              }`}
+            >
+              {soundAlerts ? (
+                <Volume2 className="h-3.5 w-3.5 text-sky-300" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!payload}
+              onClick={() => {
+                if (payload) {
+                  downloadLevelShareCard(payload, {
+                    showFutures: applyFutures,
+                    regimeLabel: model
+                      ? `${model.regime.state.toUpperCase()} (${model.regime.conviction.toUpperCase()})`
+                      : undefined,
+                  });
+                }
+              }}
+              title="Download shareable PNG level card"
+              className="hidden items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-bold text-slate-200 hover:bg-white/[0.08] disabled:opacity-40 sm:inline-flex"
+            >
+              <Share2 className="h-3 w-3 text-sky-400" />
+              <span>Share</span>
+            </button>
 
             <button
               type="button"

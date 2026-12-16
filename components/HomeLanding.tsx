@@ -5,25 +5,16 @@ import Link from "next/link";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import {
   Activity,
-  AlignLeft,
   ArrowRight,
   BarChart3,
-  Bell,
   Check,
   ChevronDown,
   Cpu,
-  Flame,
-  Gauge,
-  Grid,
   Layers,
-  Lock,
   Monitor,
-  Radar,
-  Server,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
-  Waves,
+  Zap,
 } from "lucide-react";
 import type { GexTerminalPayload, PlanConfig } from "@/lib/types";
 import GexzoraBrand from "./GexzoraBrand";
@@ -51,10 +42,12 @@ export default function HomeLanding() {
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [publicCfg, setPublicCfg] = useState<PublicConfigResponse | null>(null);
+  const [heroTicker, setHeroTicker] = useState<string>("SPX");
   const [spxData, setSpxData] = useState<GexTerminalPayload | null>(null);
   const [radar, setRadar] = useState<RadarTickerItem[]>([]);
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
   const [heroPrinted, setHeroPrinted] = useState(false);
+  const [showSpecs, setShowSpecs] = useState(false);
   const heroRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress: heroScroll } = useScroll({
     target: heroRef,
@@ -86,21 +79,14 @@ export default function HomeLanding() {
     let active = true;
     async function loadPreview() {
       try {
-        const [cfgRes, gexRes, radRes] = await Promise.all([
+        const [cfgRes, radRes] = await Promise.all([
           fetch("/api/public/config", { cache: "no-store" }),
-          fetch("/api/gex?ticker=SPX&pkg=classic&category=zero", {
-            cache: "no-store",
-          }),
           fetch("/api/gex/radar?pkg=classic&category=zero", {
             cache: "no-store",
           }),
         ]);
         if (!active) return;
         if (cfgRes.ok) setPublicCfg(await cfgRes.json());
-        if (gexRes.ok) {
-          const g = await gexRes.json();
-          setSpxData(g.payload || null);
-        }
         if (radRes.ok) {
           const r = await radRes.json();
           setRadar(r.items || []);
@@ -114,6 +100,27 @@ export default function HomeLanding() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function loadHeroTicker() {
+      try {
+        const gexRes = await fetch(
+          `/api/gex?ticker=${encodeURIComponent(heroTicker)}&pkg=classic&category=zero`,
+          { cache: "no-store" }
+        );
+        if (!active || !gexRes.ok) return;
+        const g = await gexRes.json();
+        setSpxData(g.payload || null);
+      } catch {
+        // Ignore transient network errors on hero ticker switch
+      }
+    }
+    loadHeroTicker();
+    return () => {
+      active = false;
+    };
+  }, [heroTicker]);
 
   const defaultPlans: PlanConfig[] = [
     {
@@ -217,20 +224,20 @@ export default function HomeLanding() {
 
   const faqs = [
     {
-      q: "What do Z-Gamma, D-Pulse, and Velocity-X show?",
-      a: "Z-Gamma shows today's key price Ceiling (Call Wall), Floor (Put Wall), and Calm/Volatile Flip Line. D-Pulse reveals whether big traders are bullish or bearish at every strike price. Velocity-X tracks live option money speed over time—complete with interactive Session Playback.",
+      q: "What is included in GEXZORA?",
+      a: "You get two focused tools under one roof: the GEXZORA Web Platform (Z-Gamma, D-Pulse, Velocity-X, and Gexzora Glimpz) and our Indicators Marketplace for ATAS, NinjaTrader 8, TradingView, and automated strategies.",
     },
     {
-      q: "Do I need an account or separate options data feed to explore?",
-      a: "No! You can open the Web Terminal, NinjaTrader 8 & ATAS hub, and Pricing pages right away with no sign-in required. Desktop add-ons connect directly through GEXZORA without a separate OPRA options feed.",
+      q: "Do I need an expensive separate options data feed?",
+      a: "No. Both the Web Platform and our desktop indicator bridge work directly through GEXZORA with no extra OPRA options feed required.",
     },
     {
-      q: "What happens before I configure a live market feed key?",
-      a: "In AUTO mode, GEXZORA runs a deterministic Demo Simulation Engine so every view—Web Terminal, Indicators Bridge, and Pricing previews—works immediately. As soon as you save your live feed key in /admin, live feeds activate.",
+      q: "Can I try it free before buying?",
+      a: "Yes. You can open the live Demo Web Terminal immediately with no credit card or sign-in required, and upgrade only when you're ready.",
     },
     {
-      q: "What about commercial data licensing?",
-      a: "Personal plans cover individual trading only. Before launching a multi-user SaaS publicly, ensure you hold the appropriate commercial data distribution license.",
+      q: "Can I cancel or switch plans anytime?",
+      a: "Yes. Monthly and annual plans can be upgraded, downgraded, or canceled anytime from your account.",
     },
   ];
 
@@ -330,25 +337,29 @@ export default function HomeLanding() {
               </span>
             </motion.div>
 
-            <h1 className="mt-6 min-h-[2.2em] font-display text-4xl font-bold leading-[1.06] tracking-tight text-chrome sm:text-5xl lg:text-[54px]">
-              <TypewriterPrint
-                text="Gamma Levels & "
-                startDelayMs={320}
-                charMs={20}
-                showCursor={!heroPrinted}
-                onComplete={() => setHeroPrinted(true)}
-              />
-              {heroPrinted && (
-                <RotatingPhrase
-                  phrases={[
-                    "Institutional Orderflow.",
-                    "Dealer Gamma Walls.",
-                    "Live Hedging Velocity.",
-                    "NT8 & ATAS Execution.",
-                  ]}
-                  className="text-chrome-blue"
+            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-chrome sm:text-5xl lg:text-[50px]">
+              <span className="block min-h-[1.12em]">
+                <TypewriterPrint
+                  text="Gamma Levels &"
+                  startDelayMs={320}
+                  charMs={20}
+                  showCursor={!heroPrinted}
+                  onComplete={() => setHeroPrinted(true)}
                 />
-              )}
+              </span>
+              <span className="block min-h-[1.16em] lg:whitespace-nowrap">
+                {heroPrinted && (
+                  <RotatingPhrase
+                    phrases={[
+                      "Institutional Orderflow.",
+                      "Dealer Gamma Walls.",
+                      "Live Hedging Velocity.",
+                      "NT8 & ATAS Execution.",
+                    ]}
+                    className="text-chrome-blue"
+                  />
+                )}
+              </span>
             </h1>
 
             <motion.p
@@ -357,54 +368,22 @@ export default function HomeLanding() {
               transition={{ duration: 0.45, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="mt-5 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base"
             >
-              <strong className="text-slate-200">GEXZORA</strong> unites a real-time options gamma web terminal with native{" "}
-              <strong className="text-white">NinjaTrader 8 &amp; ATAS</strong> indicators for{" "}
-              <strong className="text-sky-300">Big Trades</strong>,{" "}
-              <strong className="text-sky-300">Footprint</strong>,{" "}
-              <strong className="text-sky-300">Liquidity Heatmap</strong>,{" "}
-              <strong className="text-sky-300">Volume Profile</strong>, and{" "}
-              <strong className="text-sky-300">Market Profile (TPO)</strong>.
+              Simple, clean market structure tools at an affordable price. Read live gamma levels on the{" "}
+              <strong className="text-white">GEXZORA Web Platform</strong> or trade with native{" "}
+              <strong className="text-sky-300">ATAS, NinjaTrader 8 &amp; TradingView</strong> indicators.
             </motion.p>
-
-            {/* Indicator & Terminal Highlight Chips (Staggered Antigravity Float) */}
-            <div className="mt-5 flex flex-wrap gap-2 font-mono text-[10px]">
-              {[
-                "Big Trades & Sweeps",
-                "Orderflow Footprint",
-                "Liquidity Heatmap",
-                "Volume Profile",
-                "Market Profile (TPO)",
-                "CVD & VWAP",
-                "Live GEX Walls",
-              ].map((tag, i) => (
-                <motion.span
-                  key={tag}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.32,
-                    delay: 0.8 + i * 0.03,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 transition-colors hover:border-sky-400/40 hover:text-white"
-                >
-                  {tag}
-                </motion.span>
-              ))}
-            </div>
 
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.98, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.45, delay: 0.85, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8 flex flex-wrap items-center gap-3 font-mono text-xs"
             >
               <Link
                 href="/classic"
                 className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#1d9bf0] to-blue-600 px-6 py-3.5 font-bold text-white shadow-[0_0_35px_rgba(29,155,240,0.4)] transition hover:scale-[1.02]"
               >
-                <span>OPEN WEB TERMINAL</span>
+                <span>TRY FREE DEMO</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
 
@@ -413,15 +392,28 @@ export default function HomeLanding() {
                 className="inline-flex items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-5 py-3.5 font-semibold text-sky-200 backdrop-blur transition hover:bg-sky-500/20"
               >
                 <Monitor className="h-3.5 w-3.5 text-sky-400" />
-                NT8 & ATAS INDICATORS
+                BROWSE INDICATORS
               </Link>
+            </motion.div>
 
-              <a
-                href="#pricing"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3.5 font-semibold text-slate-200 transition hover:border-white/30 hover:bg-white/[0.08]"
-              >
-                PRICING
-              </a>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: 1.0 }}
+              className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-400"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Free Demo — no sign-in required
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Plans from ${plans.find((p) => p.priceMonthly > 0)?.priceMonthly ?? 49}/mo
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Cancel anytime
+              </span>
             </motion.div>
           </motion.div>
 
@@ -432,124 +424,98 @@ export default function HomeLanding() {
             transition={{ duration: 0.65, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 will-change-transform"
           >
-            <HeroMotionPoster spxData={spxData} />
+            <HeroMotionPoster
+              spxData={spxData}
+              selectedTicker={heroTicker}
+              onSelectTicker={setHeroTicker}
+            />
           </motion.div>
         </div>
       </section>
 
-      {/* SECTION 2: WEB TERMINAL + SESSION MONITOR VIEWS */}
+      {/* SECTION 2: TWO CLEAR PRODUCT ECOSYSTEMS + INTERACTIVE STAGE */}
       <section id="engines" className="relative z-10 border-b border-white/[0.07] py-20">
         <div className="mx-auto max-w-7xl px-4">
           <div className="max-w-2xl">
             <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-sky-400">
-              Web Terminal Modules
+              Two Focused Products
             </div>
             <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-              <KineticWords text="Zero Confusion. Plain English Views." />
+              <KineticWords text="Everything You Need. Zero Clutter." />
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              Everything is organized into clean dedicated pages anyone can read at a glance, with 1-second live updates and session replay.
+              Choose our browser-based GEX Platform, our native desktop Indicators, or combine both.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {/* Engine 1: Core Walls */}
-            <SpotlightCard delay={0.05} className="p-6">
+          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <SpotlightCard delay={0.05} className="p-7">
               <div className="flex items-center justify-between">
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                  /classic
+                <span className="rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                  WEB PLATFORM
                 </span>
-                <BarChart3 className="h-5 w-5 text-emerald-400" />
+                <BarChart3 className="h-5 w-5 text-sky-400" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Z-Gamma
+              <h3 className="mt-4 font-display text-2xl font-bold text-white">
+                GEXZORA Platform
               </h3>
-              <p className="mt-1 font-mono text-[11px] text-emerald-300">
-                Ceilings, Floors &amp; Flip Line
+              <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                Read market ceilings, floors, and real-time option flow in plain English across Z-Gamma, D-Pulse, Velocity-X, and Gexzora Glimpz — right in your browser.
               </p>
-              <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                Live intraday candlesticks alongside Call Wall, Put Wall, Zero Gamma, ES/NQ futures conversion, and session playback.
-              </p>
+              <div className="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+                <Link href="/classic" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-sky-400/50 hover:text-white">
+                  Z-Gamma
+                </Link>
+                <Link href="/state" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-sky-400/50 hover:text-white">
+                  D-Pulse
+                </Link>
+                <Link href="/orderflow" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-sky-400/50 hover:text-white">
+                  Velocity-X
+                </Link>
+                <Link href="/monitor" className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-amber-200 hover:border-amber-400/60">
+                  Gexzora Glimpz
+                </Link>
+              </div>
               <Link
                 href="/classic"
-                className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
+                className="mt-6 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
               >
-                Open Z-Gamma <ArrowRight className="h-3.5 w-3.5" />
+                Open Web Platform <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </SpotlightCard>
 
-            {/* Engine 2: D-Pulse */}
-            <SpotlightCard delay={0.1} className="p-6">
+            <SpotlightCard delay={0.1} className="p-7">
               <div className="flex items-center justify-between">
-                <span className="rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
-                  /state
+                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                  INDICATORS MARKETPLACE
                 </span>
-                <Layers className="h-5 w-5 text-sky-400" />
+                <Layers className="h-5 w-5 text-emerald-400" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-white">
-                D-Pulse
+              <h3 className="mt-4 font-display text-2xl font-bold text-white">
+                Indicators &amp; Strategies
               </h3>
-              <p className="mt-1 font-mono text-[11px] text-sky-300">
-                Gamma, Delta, Vanna &amp; Charm
+              <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                Ready-to-use chart overlays, orderflow tools, and systematic strategies built for ATAS, NinjaTrader 8, and TradingView.
               </p>
-              <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                See where market makers are stacked bullish or bearish across every strike in a clean sortable ladder and matrix.
-              </p>
-              <Link
-                href="/state"
-                className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
-              >
-                Open D-Pulse <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </SpotlightCard>
-
-            {/* Engine 3: Velocity-X */}
-            <SpotlightCard delay={0.15} className="p-6">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                  /orderflow
-                </span>
-                <Activity className="h-5 w-5 text-amber-300" />
+              <div className="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+                <Link href="/indicators/atas" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-emerald-400/50 hover:text-white">
+                  ATAS
+                </Link>
+                <Link href="/indicators/ninjatrader-8" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-emerald-400/50 hover:text-white">
+                  NinjaTrader 8
+                </Link>
+                <Link href="/indicators/tradingview" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-emerald-400/50 hover:text-white">
+                  TradingView
+                </Link>
+                <Link href="/indicators/strategies" className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 hover:border-emerald-400/50 hover:text-white">
+                  Strategies &amp; Algorithms
+                </Link>
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Velocity-X
-              </h3>
-              <p className="mt-1 font-mono text-[11px] text-amber-300">
-                Intraday Hedging Speed
-              </p>
-              <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                Watch buying and selling hedging impulse unfold over time with green/red flow bars and full playback scrubbing.
-              </p>
               <Link
-                href="/orderflow"
-                className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-sky-300 hover:text-white"
+                href="/indicators"
+                className="mt-6 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-300 hover:text-white"
               >
-                Launch Velocity-X <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </SpotlightCard>
-
-            {/* Engine 4: Gexzora Glimpz */}
-            <SpotlightCard delay={0.2} className="p-6">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
-                  /monitor
-                </span>
-                <Gauge className="h-5 w-5 text-amber-300" />
-              </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-white">
-                Gexzora Glimpz
-              </h3>
-              <p className="mt-1 font-mono text-[11px] text-amber-200">
-                10-Second Regime &amp; Playbook
-              </p>
-              <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                Instant plain-English read: Calm vs. Fast market regime, conviction score, key walls ladder, and max-change flow signal.
-              </p>
-              <Link
-                href="/monitor"
-                className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-300 hover:text-white"
-              >
-                Open Gexzora Glimpz <ArrowRight className="h-3.5 w-3.5" />
+                Explore Marketplace <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </SpotlightCard>
           </div>
@@ -580,104 +546,86 @@ export default function HomeLanding() {
         </div>
       </section>
 
-      {/* SECTION 4: NINJATRADER 8 & ATAS ORDERFLOW, PROFILES & GAMMA INDICATORS */}
+      {/* SECTION 4: 4 CLEAN INDICATOR PLATFORM CATEGORIES */}
       <section id="desktop-suite" className="relative z-10 border-b border-white/[0.07] py-20">
         <div className="mx-auto max-w-7xl px-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-400">
-                Desktop Indicators • NinjaTrader 8 &amp; ATAS
+                Indicator Marketplace
               </div>
               <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                <KineticWords text="Big Trades, Footprint, Heatmap & Profiles" />
+                <KineticWords text="Built for Your Trading Platform" />
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                Professional futures orderflow and market structure indicators built natively for NinjaTrader 8 and ATAS—paired with live options gamma levels.
+                Browse modular indicators and automated strategies by platform — simple setup with clear documentation.
               </p>
             </div>
             <Link
               href="/indicators"
               className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-5 py-2.5 font-mono text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
             >
-              EXPLORE ALL INDICATORS
+              OPEN MARKETPLACE
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
-                icon: Flame,
-                badge: "ORDERFLOW",
-                t: "Big Trades & Sweeps",
-                d: "Institutional block print bubbles, aggressive market sweeps, and hidden iceberg reload alerts on ES, NQ, GC, and CL.",
-                tone: "text-rose-400",
-              },
-              {
-                icon: Grid,
-                badge: "FOOTPRINT",
-                t: "Orderflow Footprint Pro",
-                d: "Bid × Ask volume clusters, stacked buying/selling imbalances, per-bar POC, and unfinished auction markers.",
-                tone: "text-emerald-400",
-              },
-              {
-                icon: Waves,
-                badge: "LIQUIDITY",
-                t: "Orderflow Heatmap & DOM",
-                d: "Real-time Level 2 resting limit liquidity depth, orderbook pulls, spoofing detection, and absorption walls.",
+                icon: Layers,
+                badge: "DESKTOP",
+                t: "ATAS",
+                d: "Native C# Dealer Walls, Footprint clusters, and Big Trades markers directly on ATAS charts.",
+                href: "/indicators/atas",
                 tone: "text-sky-400",
               },
               {
-                icon: AlignLeft,
-                badge: "PROFILE",
-                t: "Volume Profile Suite",
-                d: "Session, composite, and range volume profiles with POC, VAH/VAL, HVN/LVN nodes, and naked POC tracking.",
-                tone: "text-amber-300",
-              },
-              {
-                icon: BarChart3,
-                badge: "TPO",
-                t: "Market Profile (TPO)",
-                d: "30-minute TPO letter distributions, Initial Balance (IBH/IBL), single prints, excess tails, and poor highs/lows.",
-                tone: "text-cyan-300",
-              },
-              {
-                icon: TrendingUp,
-                badge: "DELTA",
-                t: "Cumulative Delta (CVD)",
-                d: "Net aggressive buyer vs. seller delta bars with automatic price-vs-delta absorption & exhaustion divergences.",
-                tone: "text-emerald-300",
+                icon: Monitor,
+                badge: "DESKTOP",
+                t: "NinjaTrader 8",
+                d: "Compiled NinjaScript add-ons for Gamma Walls, Liquidity Heatmap, Volume & Market Profile.",
+                href: "/indicators/ninjatrader-8",
+                tone: "text-emerald-400",
               },
               {
                 icon: Activity,
-                badge: "VWAP",
-                t: "Anchored & Session VWAP",
-                d: "Institutional VWAP with 1σ / 2σ / 3σ standard deviation bands and multi-session swing anchor points.",
-                tone: "text-indigo-300",
+                badge: "WEB & MOBILE",
+                t: "TradingView",
+                d: "Clean invite-only Pine Script overlays for daily Call Wall, Put Wall, and Zero Flip alerts.",
+                href: "/indicators/tradingview",
+                tone: "text-cyan-300",
               },
               {
-                icon: Layers,
-                badge: "GEX BRIDGE",
-                t: "Native GEX Levels + Cloud",
-                d: "Live Call Wall, Put Wall, Zero γ & Gamma Cloud projected directly onto your NinjaTrader 8 and ATAS charts.",
-                tone: "text-sky-300",
+                icon: Cpu,
+                badge: "AUTOMATION",
+                t: "Strategies & Algorithms",
+                d: "Rule-based execution frameworks built around dealer gamma positioning and key price levels.",
+                href: "/indicators/strategies",
+                tone: "text-amber-300",
               },
             ].map((item, idx) => {
               const Icon = item.icon;
               return (
-                <SpotlightCard key={item.t} delay={idx * 0.04} className="p-5">
+                <SpotlightCard key={item.t} delay={idx * 0.05} className="p-6">
                   <div className="flex items-center justify-between">
                     <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] font-bold text-slate-300">
                       {item.badge}
                     </span>
                     <Icon className={`h-4 w-4 ${item.tone}`} />
                   </div>
-                  <h3 className="mt-3.5 font-display text-base font-bold text-white">
+                  <h3 className="mt-4 font-display text-lg font-bold text-white">
                     {item.t}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     {item.d}
                   </p>
+                  <Link
+                    href={item.href}
+                    className="mt-5 inline-flex items-center gap-1 font-mono text-xs font-semibold text-sky-300 hover:text-white"
+                  >
+                    Browse {item.t} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </SpotlightCard>
               );
             })}
@@ -685,24 +633,24 @@ export default function HomeLanding() {
         </div>
       </section>
 
-      {/* SECTION 5: ARCHITECTURE & OPS ADMIN */}
+      {/* SECTION 5: BUYER TRUST PILLARS */}
       <section className="relative z-10 border-b border-white/[0.07] py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 md:grid-cols-3">
           {[
             {
-              icon: Server,
-              title: "1. Zero-Key-Exposure Proxy",
-              desc: "Your API credentials remain encrypted server-side. Responses are cached with configurable TTLs to protect upstream quotas.",
+              icon: Zap,
+              title: "1. 5-Minute Setup",
+              desc: "Open the web platform in one click or import your desktop indicator package with step-by-step guides.",
             },
             {
-              icon: Cpu,
-              title: "2. Auto Demo ↔ Live Switch",
-              desc: "Runs realistic market simulation until you configure your live feed key in /admin—zero broken charts or downtime.",
+              icon: ShieldCheck,
+              title: "2. No Extra Data Feed Needed",
+              desc: "Options gamma levels and futures basis conversion work out of the box — no expensive OPRA subscription required.",
             },
             {
-              icon: Bell,
-              title: "3. Operations Control Center",
-              desc: "Toggle Greeks, manage NT8/ATAS releases, broadcast global banners, manage user plans, and inspect audit logs dynamically.",
+              icon: Check,
+              title: "3. Simple & Affordable",
+              desc: "Start free in Demo mode and upgrade only when you want live streaming feeds or full indicator access.",
             },
           ].map((item, i) => {
             const Icon = item.icon;
@@ -904,34 +852,51 @@ export default function HomeLanding() {
             })}
           </div>
 
-          <div className="mt-12 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#06080e]/90 backdrop-blur">
-            <table className="w-full border-collapse text-left font-mono text-xs">
-              <thead className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-400">
-                <tr>
-                  <th className="px-5 py-3.5">Capability / Spec</th>
-                  <th className="px-5 py-3.5">Free / Delayed</th>
-                  <th className="px-5 py-3.5">GEX Core</th>
-                  <th className="px-5 py-3.5 text-sky-300">
-                    Pro Greeks + Futures
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.05]">
-                {comparisonRows.map((row) => (
-                  <tr key={row.feature} className="hover:bg-white/[0.02]">
-                    <td className="px-5 py-3 font-sans font-medium text-slate-200">
-                      {row.feature}
-                    </td>
-                    <td className="px-5 py-3 text-slate-400">{row.free}</td>
-                    <td className="px-5 py-3 text-slate-300">{row.core}</td>
-                    <td className="px-5 py-3 font-semibold text-sky-300">
-                      {row.pro}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-10 text-center">
+            <button
+              type="button"
+              onClick={() => setShowSpecs((v) => !v)}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-2.5 font-mono text-xs font-semibold text-slate-300 transition hover:border-white/30 hover:text-white"
+            >
+              <span>{showSpecs ? "Hide full spec matrix" : "Compare full specs"}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  showSpecs ? "rotate-180" : ""
+                }`}
+              />
+            </button>
           </div>
+
+          {showSpecs && (
+            <div className="mt-6 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#06080e]/90 backdrop-blur">
+              <table className="w-full border-collapse text-left font-mono text-xs">
+                <thead className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-5 py-3.5">Capability / Spec</th>
+                    <th className="px-5 py-3.5">Free / Delayed</th>
+                    <th className="px-5 py-3.5">GEX Core</th>
+                    <th className="px-5 py-3.5 text-sky-300">
+                      Pro Greeks + Futures
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {comparisonRows.map((row) => (
+                    <tr key={row.feature} className="hover:bg-white/[0.02]">
+                      <td className="px-5 py-3 font-sans font-medium text-slate-200">
+                        {row.feature}
+                      </td>
+                      <td className="px-5 py-3 text-slate-400">{row.free}</td>
+                      <td className="px-5 py-3 text-slate-300">{row.core}</td>
+                      <td className="px-5 py-3 font-semibold text-sky-300">
+                        {row.pro}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </section>
 

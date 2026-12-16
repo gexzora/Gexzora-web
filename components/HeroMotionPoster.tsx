@@ -13,11 +13,19 @@ import { ArrowUpRight, Shield, Zap } from "lucide-react";
 import type { GexTerminalPayload } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 
+const HERO_TICKERS = ["SPX", "SPY", "QQQ", "NVDA", "TSLA"] as const;
+
 interface HeroMotionPosterProps {
   spxData: GexTerminalPayload | null;
+  selectedTicker?: string;
+  onSelectTicker?: (sym: string) => void;
 }
 
-export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
+export default function HeroMotionPoster({
+  spxData,
+  selectedTicker = "SPX",
+  onSelectTicker,
+}: HeroMotionPosterProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   const mouseX = useMotionValue(0);
@@ -97,13 +105,19 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
         }}
         className="absolute -bottom-3 -left-3 z-20 hidden items-center gap-2.5 rounded-xl border border-sky-400/35 bg-[#070b12]/90 px-3.5 py-2 font-mono text-[11px] shadow-2xl backdrop-blur-xl sm:flex"
       >
-        <Zap className="h-3.5 w-3.5 text-sky-400" />
-        <div>
-          <div className="text-[9px] text-slate-400">FUTURES ES BASIS</div>
-          <div className="font-bold text-sky-300 tabular-nums">
-            {spxData?.futures
-              ? `${spxData.futures.futuresSpot.toFixed(2)} (+${spxData.futures.basis})`
-              : "6056.75 (+14.25)"}
+        <div className="flex items-center gap-2">
+          <Zap className="h-3.5 w-3.5 text-sky-400" />
+          <div>
+            <div className="text-[9px] text-slate-400">
+              {spxData?.futures ? `FUTURES ${spxData.futures.futuresSymbol} BASIS` : "PUT WALL"}
+            </div>
+            <div className="font-bold text-sky-300 tabular-nums">
+              {spxData?.futures
+                ? `${spxData.futures.futuresSpot.toFixed(2)} (+${spxData.futures.basis})`
+                : spxData
+                ? spxData.majors.putWall.toFixed(2)
+                : "6015.00"}
+            </div>
           </div>
         </div>
       </motion.div>
@@ -123,8 +137,8 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
         {/* Animated holographic shimmer sweep across poster */}
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-1/3 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent animate-shimmer" />
 
-        {/* Poster Top Chrome Header */}
-        <div className="relative z-20 flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-4 py-3">
+        {/* Poster Top Chrome Header + Interactive Ticker Switcher */}
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.02] px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <img
               src="/gexzora-logo.jpg"
@@ -136,10 +150,33 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
                 GEXZORA
               </div>
               <div className="font-mono text-[9px] text-slate-500">
-                MOTION POSTER • SPX 0DTE
+                LIVE PREVIEW • {selectedTicker} 0DTE
               </div>
             </div>
           </div>
+
+          {onSelectTicker && (
+            <div
+              role="group"
+              aria-label="Preview ticker"
+              className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/40 p-0.5 font-mono text-[10px]"
+            >
+              {HERO_TICKERS.map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  onClick={() => onSelectTicker(sym)}
+                  className={`rounded-md px-2 py-0.5 font-bold transition ${
+                    selectedTicker === sym
+                      ? "bg-[#1d9bf0] text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
+          )}
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
             <span className="h-1.5 w-1.5 rounded-full bg-sky-400 animate-pulse" />
@@ -152,7 +189,7 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
           {/* Spot & Net Gamma Banner */}
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-white/[0.07] bg-black/40 p-3">
-              <div className="text-[10px] text-slate-400">SPX SPOT INDEX</div>
+              <div className="text-[10px] text-slate-400">{selectedTicker} SPOT</div>
               <div className="mt-1 text-2xl font-bold text-amber-300">
                 {spxData ? spxData.spot.toFixed(2) : "6042.50"}
               </div>
@@ -235,12 +272,24 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
             </svg>
           </div>
 
-          {/* Animated Strike Exposure Bars */}
-          <div className="mt-4 space-y-2">
+          {/* Animated Strike Exposure Bars (reserved height prevents hero layout shift) */}
+          <div className="mt-4 min-h-[192px] space-y-2">
             <div className="flex items-center justify-between text-[10px] text-slate-400">
               <span>LIVE STRIKE LADDER</span>
               <span>PW {spxData?.majors.putWall ?? 6015} • CW {spxData?.majors.callWall ?? 6065}</span>
             </div>
+
+            {previewStrikes.length === 0 &&
+              Array.from({ length: 7 }).map((_, idx) => (
+                <div
+                  key={`skel-${idx}`}
+                  className="grid h-[16.5px] grid-cols-[50px_1fr_54px] items-center gap-2"
+                >
+                  <span className="h-2.5 w-9 rounded bg-white/[0.05]" />
+                  <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.04]" />
+                  <span className="ml-auto h-2.5 w-10 rounded bg-white/[0.05]" />
+                </div>
+              ))}
 
             {previewStrikes.map((s, idx) => {
               const pct = Math.min(100, (Math.abs(s.netGexVol) / maxAbs) * 100);
@@ -281,11 +330,11 @@ export default function HeroMotionPoster({ spxData }: HeroMotionPosterProps) {
 
           {/* CTA inside Poster */}
           <Link
-            href="/classic"
+            href={`/classic?ticker=${encodeURIComponent(selectedTicker)}`}
             className="group/btn mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-400/40 bg-gradient-to-r from-[#1d9bf0]/25 to-blue-600/25 py-2.5 text-xs font-bold text-white transition hover:border-sky-300 hover:from-[#1d9bf0]/40 hover:to-blue-600/40"
           >
             <Shield className="h-3.5 w-3.5 text-sky-300" />
-            <span>ENTER INTERACTIVE WORKSTATION</span>
+            <span>OPEN {selectedTicker} IN TERMINAL</span>
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
           </Link>
         </div>

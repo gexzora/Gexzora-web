@@ -1,24 +1,95 @@
 ﻿"use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, KeyRound, Lock, Mail, User } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import GexzoraBrand from "@/components/GexzoraBrand";
+
+interface MeUser {
+  id: string;
+  email: string;
+  name: string;
+  role: "USER" | "ADMIN";
+  planId: string;
+  status: string;
+  activeSessions: number;
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("alex.trader@desk.io");
+  const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [password, setPassword] = useState("password123");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [currentUser, setCurrentUser] = useState<MeUser | null>(null);
+  const [currentPlanName, setCurrentPlanName] = useState<string>("Free");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d) return;
+        if (d.authenticated && d.user) {
+          setCurrentUser(d.user);
+          setCurrentPlanName(d.plan?.name || d.user.planId || "Free");
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCheckingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    setLoading(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setCurrentUser(null);
+      setEmail("");
+      setPassword("");
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    if (mode === "register") {
+      if (password.length < 6) {
+        setError("Password must be at least 6 characters.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Passwords do not match.");
+        return;
+      }
+    }
+
+    setLoading(true);
     try {
       const endpoint =
         mode === "login" ? "/api/auth/login" : "/api/auth/register";
@@ -49,159 +120,262 @@ export default function LoginPage() {
             <GexzoraBrand subtitle="TRADER ACCOUNT" />
           </Link>
           <p className="mt-3 text-xs text-slate-400">
-            Sign in to access your plan tier, saved Discord/Telegram alerts, and active devices.
+            Sign in or create a free account to manage your plan, saved alerts, and active sessions.
           </p>
         </div>
 
-        {/* Mode Toggle */}
-        <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/10 bg-black/50 p-1 font-mono text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("login");
-              setError(null);
-            }}
-            className={`rounded-lg py-2 font-bold ${
-              mode === "login"
-                ? "bg-[#1d9bf0]/20 text-sky-300"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            SIGN IN
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("register");
-              setEmail("");
-              setPassword("");
-              setError(null);
-            }}
-            className={`rounded-lg py-2 font-bold ${
-              mode === "register"
-                ? "bg-[#1d9bf0]/20 text-sky-300"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            CREATE ACCOUNT
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === "register" && (
-            <div>
-              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Alex Mercer"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
-                />
+        {checkingAuth ? (
+          <div className="py-10 text-center font-mono text-xs text-slate-400">
+            Checking session…
+          </div>
+        ) : currentUser ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.07] p-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Signed In
+                </span>
+                <span className="rounded border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                  {currentPlanName}
+                </span>
+              </div>
+              <div className="mt-2 font-sans text-sm font-bold text-white">
+                {currentUser.name}
+              </div>
+              <div className="font-mono text-xs text-slate-400">
+                {currentUser.email}
               </div>
             </div>
-          )}
 
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="trader@desk.io"
-                className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
-              />
+            <Link
+              href="/classic"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1d9bf0] to-blue-600 py-2.5 font-mono text-xs font-bold text-white shadow-[0_0_25px_rgba(29,155,240,0.3)] hover:brightness-110"
+            >
+              <span>OPEN Z-GAMMA TERMINAL</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+
+            <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+              <Link
+                href="/billing"
+                className="rounded-xl border border-white/15 bg-white/[0.04] py-2 text-center text-slate-200 hover:bg-white/[0.08]"
+              >
+                Manage Plan
+              </Link>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleLogout}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 py-2 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
             </div>
           </div>
-
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
-              {error}
-            </div>
-          )}
-
-          <button
-            disabled={loading}
-            type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1d9bf0] to-blue-600 py-2.5 font-mono text-xs font-bold text-white shadow-[0_0_25px_rgba(29,155,240,0.3)] hover:brightness-110 disabled:opacity-50"
-          >
-            <span>{loading ? "AUTHENTICATING..." : mode === "login" ? "SIGN IN TO TERMINAL" : "CREATE FREE ACCOUNT"}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </form>
-
-        {/* Quick Demo Tier Accounts for Testing Plan Gating */}
-        {mode === "login" && (
-          <div className="mt-6 rounded-xl border border-white/[0.08] bg-black/40 p-3.5">
-            <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-sky-300">
-              <KeyRound className="h-3 w-3" />
-              Quick Test Accounts (Password: password123)
-            </div>
-            <div className="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+        ) : (
+          <>
+            {/* Mode Toggle */}
+            <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/10 bg-black/50 p-1 font-mono text-xs">
               <button
                 type="button"
                 onClick={() => {
-                  setEmail("demo.viewer@gmail.com");
-                  setPassword("password123");
+                  setMode("login");
+                  setError(null);
+                  setConfirmPassword("");
                 }}
-                className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-300 hover:bg-white/[0.08]"
+                className={`rounded-lg py-2 font-bold ${
+                  mode === "login"
+                    ? "bg-[#1d9bf0]/20 text-sky-300"
+                    : "text-slate-400 hover:text-white"
+                }`}
               >
-                Free Tier
+                SIGN IN
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setEmail("priya.options@quant.co");
-                  setPassword("password123");
+                  setMode("register");
+                  setName("");
+                  setEmail("");
+                  setPassword("");
+                  setConfirmPassword("");
+                  setError(null);
                 }}
-                className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-300 hover:bg-white/[0.08]"
+                className={`rounded-lg py-2 font-bold ${
+                  mode === "register"
+                    ? "bg-[#1d9bf0]/20 text-sky-300"
+                    : "text-slate-400 hover:text-white"
+                }`}
               >
-                Core Tier
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("alex.trader@desk.io");
-                  setPassword("password123");
-                }}
-                className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1.5 text-sky-300 hover:bg-sky-500/20"
-              >
-                Pro Tier
+                CREATE ACCOUNT
               </button>
             </div>
-          </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {mode === "register" && (
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Alex Mercer"
+                      className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="trader@desk.io"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
+                  Password {mode === "register" ? "(min 6 chars)" : ""}
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={mode === "register" ? 6 : undefined}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-9 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-300"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {mode === "register" && (
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
+                    Confirm Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
+                  {error}
+                </div>
+              )}
+
+              <button
+                disabled={loading}
+                type="submit"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1d9bf0] to-blue-600 py-2.5 font-mono text-xs font-bold text-white shadow-[0_0_25px_rgba(29,155,240,0.3)] hover:brightness-110 disabled:opacity-50"
+              >
+                <span>
+                  {loading
+                    ? "AUTHENTICATING..."
+                    : mode === "login"
+                    ? "SIGN IN TO TERMINAL"
+                    : "CREATE FREE ACCOUNT"}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+
+              {mode === "register" && (
+                <div className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[11px] text-slate-400">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>Includes instant Demo terminal access. Upgrade anytime.</span>
+                </div>
+              )}
+            </form>
+
+            {/* Quick Demo Tier Accounts for Testing Plan Gating */}
+            {mode === "login" && (
+              <div className="mt-6 rounded-xl border border-white/[0.08] bg-black/40 p-3.5">
+                <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-sky-300">
+                  <KeyRound className="h-3 w-3" />
+                  Quick Test Accounts (Password: password123)
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("demo.viewer@gmail.com");
+                      setPassword("password123");
+                    }}
+                    className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-300 hover:bg-white/[0.08]"
+                  >
+                    Free Tier
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("priya.options@quant.co");
+                      setPassword("password123");
+                    }}
+                    className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-300 hover:bg-white/[0.08]"
+                  >
+                    Core Tier
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail("alex.trader@desk.io");
+                      setPassword("password123");
+                    }}
+                    className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1.5 text-sky-300 hover:bg-sky-500/20"
+                  >
+                    Pro Tier
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         <div className="mt-5 flex justify-between font-mono text-[11px] text-slate-500">
           <Link href="/" className="hover:text-white">
-            â† Home
+            ← Home
           </Link>
           <Link href="/classic" className="hover:text-sky-300">
             Continue to Terminal →

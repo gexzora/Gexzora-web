@@ -24,8 +24,11 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Share2,
   SlidersHorizontal,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import type {
@@ -51,6 +54,7 @@ import UnifiedGexCanvas from "./UnifiedGexCanvas";
 import GexControlSidebar, { type SidebarTabMode } from "./GexControlSidebar";
 import OfficialPageGuideModal from "./OfficialPageGuideModal";
 import FloatingReplayBar from "./FloatingReplayBar";
+import { downloadLevelShareCard, playLevelChime } from "@/lib/level-share-card";
 import SplitWorkspace, {
   SPLIT_MODULE_META,
   type SplitModuleId,
@@ -115,6 +119,8 @@ export default function GexTerminal({
   const [splitMenuPos, setSplitMenuPos] = useState<{ left: number; top: number } | null>(null);
   const splitBtnRef = useRef<HTMLButtonElement | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
+  const [soundAlerts, setSoundAlerts] = useState(false);
+  const lastChimeAtRef = useRef<number>(0);
 
   const makeSplitPane = useCallback(
     (mod: SplitModuleId, seedTicker?: string): SplitPaneConfig => ({
@@ -649,6 +655,38 @@ export default function GexTerminal({
 
   const features = publicConfig?.features;
   const feedLive = livePayload?.source === "LIVE_GEXBOT" && !historyDate;
+
+  // Live browser tab title + optional proximity audio chime on key gamma levels
+  useEffect(() => {
+    if (!payload || !displaySpot) return;
+    const calm = displaySpot >= payload.majors.zeroGamma;
+    document.title = `${payload.ticker} ${displaySpot.toFixed(2)} · ${
+      calm ? "CALM" : "FAST"
+    } | GEXZORA`;
+
+    if (soundAlerts && replayIndex === null) {
+      const now = Date.now();
+      if (now - lastChimeAtRef.current > 60_000) {
+        const tol = displaySpot * 0.0005;
+        if (Math.abs(displaySpot - payload.majors.callWall) <= tol) {
+          lastChimeAtRef.current = now;
+          playLevelChime("ceiling");
+        } else if (Math.abs(displaySpot - payload.majors.putWall) <= tol) {
+          lastChimeAtRef.current = now;
+          playLevelChime("floor");
+        } else if (Math.abs(displaySpot - payload.majors.zeroGamma) <= tol) {
+          lastChimeAtRef.current = now;
+          playLevelChime("flip");
+        }
+      }
+    }
+  }, [payload, displaySpot, soundAlerts, replayIndex]);
+
+  useEffect(() => {
+    return () => {
+      document.title = "GEXZORA | Institutional Gamma Exposure & Options Terminal";
+    };
+  }, []);
   // "LIVE" is only claimed while the market is actually open
   const isLive = feedLive && market?.phase === "open";
   const tickersList = publicConfig?.tickers || [
@@ -1141,6 +1179,45 @@ export default function GexTerminal({
             >
               <Play className="h-3 w-3 fill-current text-sky-400" />
               <span>Replay</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSoundAlerts((v) => !v)}
+              title={
+                soundAlerts
+                  ? "Mute level proximity audio chime"
+                  : "Enable audio chime when price touches Ceiling, Floor, or Flip Line"
+              }
+              aria-label="Toggle level audio chime"
+              className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 font-mono text-[10px] font-semibold transition sm:inline-flex ${
+                soundAlerts
+                  ? "border-sky-400/60 bg-sky-500/20 text-sky-200"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
+              }`}
+            >
+              {soundAlerts ? (
+                <Volume2 className="h-3.5 w-3.5 text-sky-300" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!payload}
+              onClick={() => {
+                if (payload) {
+                  downloadLevelShareCard(payload, {
+                    showFutures: showFuturesOverlay,
+                  });
+                }
+              }}
+              title="Download shareable PNG level snapshot card"
+              className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[10px] font-bold text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-40 sm:inline-flex"
+            >
+              <Share2 className="h-3 w-3 text-sky-400" />
+              <span>Share</span>
             </button>
 
             <button

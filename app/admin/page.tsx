@@ -87,6 +87,8 @@ export default function AdminDashboardPage() {
   const [userSearch, setUserSearch] = useState("");
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserName, setNewUserName] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserRole, setNewUserRole] = useState<"USER" | "ADMIN">("USER");
   const [newUserPlan, setNewUserPlan] = useState("core");
 
   // Log search
@@ -290,15 +292,21 @@ export default function AdminDashboardPage() {
       body: JSON.stringify({
         email: newUserEmail,
         name: newUserName,
+        password: newUserPassword.trim() || undefined,
+        role: newUserRole,
         planId: newUserPlan,
       }),
     });
+    const data = await res.json();
     if (res.ok) {
-      const data = await res.json();
       setUsers(data.users);
       setNewUserEmail("");
       setNewUserName("");
+      setNewUserPassword("");
+      setNewUserRole("USER");
       showToast("ok", "User provisioned");
+    } else {
+      showToast("err", data.error || "Failed to provision user");
     }
   };
 
@@ -307,6 +315,7 @@ export default function AdminDashboardPage() {
     patch: {
       planId?: string;
       status?: "ACTIVE" | "SUSPENDED";
+      role?: "USER" | "ADMIN";
       kickSessions?: boolean;
     }
   ) => {
@@ -322,6 +331,20 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       setUsers(data.users);
       showToast("ok", "User updated");
+    }
+  };
+
+  const handleDeleteUser = async (id: string, email: string) => {
+    const res = await fetch(`/api/admin/users?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-secret": secret },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setUsers(data.users);
+      showToast("ok", `Removed ${email}`);
+    } else {
+      showToast("err", "Failed to delete user");
     }
   };
 
@@ -484,6 +507,15 @@ export default function AdminDashboardPage() {
             >
               <RefreshCw className="h-3 w-3" />
               FLUSH CACHE
+            </button>
+            <button
+              onClick={() => {
+                sessionStorage.removeItem("gex_admin_secret");
+                setAuthed(false);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-slate-300 hover:bg-white/[0.08]"
+            >
+              LOCK
             </button>
           </div>
         </div>
@@ -1489,6 +1521,34 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <label className="mb-1 block font-mono text-[10px] uppercase text-slate-500">
+                      Password
+                    </label>
+                    <input
+                      type="text"
+                      minLength={6}
+                      value={newUserPassword}
+                      onChange={(e) => setNewUserPassword(e.target.value)}
+                      placeholder="password123"
+                      className="w-32 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-mono text-[10px] uppercase text-slate-500">
+                      Role
+                    </label>
+                    <select
+                      value={newUserRole}
+                      onChange={(e) =>
+                        setNewUserRole(e.target.value as "USER" | "ADMIN")
+                      }
+                      className="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-white"
+                    >
+                      <option value="USER">USER</option>
+                      <option value="ADMIN">ADMIN</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-mono text-[10px] uppercase text-slate-500">
                       Tier
                     </label>
                     <select
@@ -1528,6 +1588,7 @@ export default function AdminDashboardPage() {
                   <thead className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] uppercase text-slate-400">
                     <tr>
                       <th className="px-4 py-3">Account</th>
+                      <th className="px-4 py-3">Role</th>
                       <th className="px-4 py-3">Tier</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Sessions</th>
@@ -1544,6 +1605,24 @@ export default function AdminDashboardPage() {
                           <div className="text-[11px] text-slate-400">
                             {u.email}
                           </div>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateUser(u.id, {
+                                role: u.role === "ADMIN" ? "USER" : "ADMIN",
+                              })
+                            }
+                            title="Toggle role"
+                            className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                              u.role === "ADMIN"
+                                ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
+                                : "border-white/10 bg-white/[0.03] text-slate-400"
+                            }`}
+                          >
+                            {u.role || "USER"}
+                          </button>
                         </td>
                         <td className="px-4 py-2.5">
                           <select
@@ -1599,6 +1678,14 @@ export default function AdminDashboardPage() {
                                 KICK
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUser(u.id, u.email)}
+                              title="Delete user"
+                              className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-rose-300 hover:bg-rose-500/20"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </td>
                       </tr>
