@@ -38,146 +38,231 @@ const QUICK_QUESTIONS = [
   "Discord & Telegram",
 ];
 
+function hasWord(text: string, words: string[]): boolean {
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`\\b(${escaped.join("|")})\\b`, "i").test(text);
+}
+
+function scoreWords(text: string, words: string[], weight = 2): number {
+  let score = 0;
+  for (const w of words) {
+    const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`\\b${escaped}\\b`, "i").test(text)) {
+      score += weight;
+    }
+  }
+  return score;
+}
+
 function getGexzyReply(rawInput: string): {
   text: string;
   links?: ChatLink[];
 } {
-  const q = rawInput.toLowerCase();
+  const q = rawInput.trim().toLowerCase().replace(/[^\w\s-]/g, " ").replace(/\s+/g, " ").trim();
+
+  // 1. Pure greetings / casual conversation (exact or short greeting phrases)
+  const greetingWords = [
+    "hi",
+    "hii",
+    "hiii",
+    "hello",
+    "helo",
+    "hey",
+    "heyy",
+    "yo",
+    "sup",
+    "vanakkam",
+    "namaste",
+    "morning",
+    "afternoon",
+    "evening",
+  ];
+  const isGreeting =
+    hasWord(q, greetingWords) &&
+    q.split(" ").length <= 4 &&
+    !hasWord(q, ["price", "pricing", "indicator", "atas", "nt8", "ninja", "demo", "gexzora"]);
+
+  if (isGreeting || q === "how are you" || q === "how r u") {
+    return {
+      text: "Hey there! I'm Gexzy, your GEXZORA guide. How can I help you today? Feel free to ask about our Web Platform, ATAS / NinjaTrader 8 / TradingView indicators, pricing, or setup!",
+      links: [
+        { label: "Try Free Demo", href: "/classic" },
+        { label: "View Pricing", href: "/#pricing" },
+      ],
+    };
+  }
+
+  if (hasWord(q, ["thanks", "thank", "thx", "ty"]) && q.split(" ").length <= 5) {
+    return {
+      text: "You're very welcome! Let me know anytime if you need help exploring GEXZORA.",
+    };
+  }
+
+  if (hasWord(q, ["bye", "goodbye", "cya"]) && q.split(" ").length <= 4) {
+    return {
+      text: "See you around! Happy trading — I'm right here whenever you need me.",
+    };
+  }
+
+  if (hasWord(q, ["ok", "okay", "cool", "nice", "great", "awesome", "super"]) && q.split(" ").length <= 3) {
+    return {
+      text: "Glad to help! Tap any topic below or ask me another question whenever you're ready.",
+    };
+  }
 
   if (
-    q.includes("price") ||
-    q.includes("cost") ||
-    q.includes("plan") ||
-    q.includes("free") ||
-    q.includes("demo") ||
-    q.includes("trial") ||
-    q.includes("month") ||
-    q.includes("year") ||
-    q.includes("cancel")
+    q.includes("who are you") ||
+    q.includes("what are you") ||
+    q.includes("your name")
   ) {
     return {
+      text: "I'm Gexzy, the GEXZORA product assistant! I can walk you through our Web Platform, desktop indicators, pricing, and setup.",
+      links: [
+        { label: "Explore Platform", href: "/classic" },
+        { label: "Browse Indicators", href: "/indicators" },
+      ],
+    };
+  }
+
+  // 2. Weighted intent scoring with strict word boundaries
+  const atasScore = scoreWords(q, ["atas", "dll"], 3);
+  const nt8Score = scoreWords(q, ["nt8", "ninja", "ninjatrader", "ninjascript"], 3);
+  const tvScore = scoreWords(q, ["tv", "tradingview", "pine", "pinescript"], 3);
+
+  if (atasScore > 0 && nt8Score > 0) {
+    return {
+      text: "Both ATAS ($29–$69/mo) and NinjaTrader 8 ($35–$79/mo) include Orderflow (Footprint, Big Trades, CVD), Volume & Market Profile (TPO), and MBO & Liquidity Heatmap. ATAS uses native .dll modules, while NT8 uses compiled NinjaScript .zip add-ons.",
+      links: [
+        { label: "ATAS Indicators", href: "/indicators/atas" },
+        { label: "NinjaTrader 8", href: "/indicators/ninjatrader-8" },
+        { label: "Compare Pricing", href: "/#pricing" },
+      ],
+    };
+  }
+
+  const intents: {
+    score: number;
+    text: string;
+    links?: ChatLink[];
+  }[] = [
+    {
+      score: scoreWords(q, [
+        "price", "pricing", "cost", "plan", "plans", "free", "demo",
+        "trial", "monthly", "yearly", "annual", "cancel", "subscription", "affordable", "cheap",
+      ]),
       text: "You can try the Web Platform free in Demo mode with no sign-in required! Paid Web plans start at $49/mo (or 20% off yearly). Standalone Indicator packages start at $29/mo for ATAS, $35/mo for NinjaTrader 8, and $19/mo for TradingView — cancel anytime.",
       links: [
         { label: "Compare Plans", href: "/#pricing" },
         { label: "Try Free Demo", href: "/classic" },
       ],
-    };
-  }
-
-  if (
-    q.includes("atas") ||
-    q.includes("nt8") ||
-    q.includes("ninja") ||
-    q.includes("tradingview") ||
-    q.includes("indicator") ||
-    q.includes("footprint") ||
-    q.includes("orderflow") ||
-    q.includes("mbo") ||
-    q.includes("profile")
-  ) {
-    return {
+    },
+    {
+      score: scoreWords(q, ["z-gamma", "zgamma", "ceiling", "floor", "call wall", "put wall", "zero gamma", "flip", "classic"]),
+      text: "Z-Gamma (/classic) is our main options gamma chart: it plots today's Call Wall (Ceiling), Put Wall (Floor), and Zero Gamma Flip Line directly alongside candlesticks, with 1-second updates, ES/NQ conversion, and Session Replay.",
+      links: [
+        { label: "Open Z-Gamma", href: "/classic" },
+      ],
+    },
+    {
+      score: scoreWords(q, ["d-pulse", "dpulse", "vanna", "charm", "delta", "dex", "greeks", "state"]),
+      text: "D-Pulse (/state) breaks down dealer positioning across Gamma, Delta (DEX), Vanna, and Charm at every strike price so you can quickly see bullish vs. bearish pressure.",
+      links: [
+        { label: "Open D-Pulse", href: "/state" },
+      ],
+    },
+    {
+      score: scoreWords(q, ["velocity-x", "velocityx", "velocity", "orderflow", "hedging", "speed", "agg dex"]),
+      text: "Velocity-X (/orderflow) tracks intraday option hedging speed, aggressive buying vs. selling pressure, Vanna, and Charm flows over the session.",
+      links: [
+        { label: "Open Velocity-X", href: "/orderflow" },
+      ],
+    },
+    {
+      score: scoreWords(q, ["glimpz", "monitor", "regime", "playbook"]),
+      text: "Gexzora Glimpz (/monitor) gives you a 10-second plain-English read of the market: Calm vs. Fast regime, conviction score, key walls ladder, and an actionable session playbook.",
+      links: [
+        { label: "Open Gexzora Glimpz", href: "/monitor" },
+      ],
+    },
+    {
+      score:
+        atasScore +
+        nt8Score +
+        tvScore +
+        scoreWords(q, ["indicator", "indicators", "footprint", "mbo", "profile", "vp", "mp", "tpo", "heatmap", "big trades"]),
       text: "Our Indicators Marketplace is organized into ATAS (.dll), NinjaTrader 8 (NinjaScript), and TradingView (Pine v5). Modules are split cleanly into Orderflow (Footprint, Big Trades, CVD), VP & MP (TPO), and MBO & Liquidity. Native GEX Add-Ons & Automated Algos are coming soon!",
       links: [
         { label: "ATAS", href: "/indicators/atas" },
         { label: "NinjaTrader 8", href: "/indicators/ninjatrader-8" },
         { label: "TradingView", href: "/indicators/tradingview" },
       ],
-    };
-  }
-
-  if (
-    q.includes("install") ||
-    q.includes("setup") ||
-    q.includes("mac") ||
-    q.includes("windows") ||
-    q.includes("how to")
-  ) {
-    return {
+    },
+    {
+      score: scoreWords(q, ["install", "setup", "mac", "windows", "download", "import"]),
       text: "Setup takes under 5 minutes! The GEXZORA Web Platform runs in any Mac or Windows browser with zero install. For ATAS (.dll) and NinjaTrader 8 (.zip), each product page includes step-by-step import instructions.",
       links: [
         { label: "Documentation", href: "/docs" },
         { label: "Indicators Hub", href: "/indicators" },
       ],
-    };
-  }
-
-  if (
-    q.includes("feed") ||
-    q.includes("opra") ||
-    q.includes("data") ||
-    q.includes("futures") ||
-    q.includes("es") ||
-    q.includes("nq")
-  ) {
-    return {
+    },
+    {
+      score: scoreWords(q, ["feed", "opra", "data", "futures", "es", "nq", "basis", "bridge"]),
       text: "No separate OPRA options data feed is required! GEXZORA includes built-in options gamma levels and automatic SPX→ES & NDX→NQ futures basis conversion right out of the box.",
       links: [
         { label: "ES/NQ Basis Bridge", href: "/indicators#bridge" },
         { label: "Open Z-Gamma", href: "/classic" },
       ],
-    };
-  }
-
-  if (
-    q.includes("algo") ||
-    q.includes("strategy") ||
-    q.includes("strategies") ||
-    q.includes("soon")
-  ) {
-    return {
+    },
+    {
+      score: scoreWords(q, ["algo", "algos", "strategy", "strategies", "automation", "automated", "soon"]),
       text: "Automated Strategies / Algos and native GEX indicator add-ons are next on our roadmap! Today you can trade live GEX structure on the Web Platform while using our Orderflow, VP/MP, and MBO indicators on desktop.",
       links: [
         { label: "Strategies Roadmap", href: "/indicators/strategies" },
         { label: "Open Z-Gamma", href: "/classic" },
       ],
-    };
-  }
-
-  if (
-    q.includes("discord") ||
-    q.includes("telegram") ||
-    q.includes("social") ||
-    q.includes("contact") ||
-    q.includes("support") ||
-    q.includes("youtube") ||
-    q.includes("insta")
-  ) {
-    return {
+    },
+    {
+      score: scoreWords(q, ["login", "signin", "signup", "register", "account", "password"]),
+      text: "You can sign in or create a free account on our Login page to manage your plan, active sessions, and saved alerts — or explore the Demo terminal with no sign-in!",
+      links: [
+        { label: "Login / Create Account", href: "/login" },
+        { label: "Try Free Demo", href: "/classic" },
+      ],
+    },
+    {
+      score: scoreWords(q, ["discord", "telegram", "social", "socials", "contact", "support", "youtube", "insta", "instagram", "community"]),
       text: "Our community and support team are active daily on Discord and Telegram — jump in anytime!",
       links: [
         { label: "Discord", href: "https://discord.gg/d6FBYB33e", external: true },
         { label: "Telegram", href: "https://t.me/+eFbiDa9LgmAxMmRl", external: true },
         { label: "YouTube", href: "https://www.youtube.com/@Gexzora", external: true },
       ],
-    };
-  }
-
-  if (
-    q.includes("z-gamma") ||
-    q.includes("d-pulse") ||
-    q.includes("velocity") ||
-    q.includes("glimpz") ||
-    q.includes("platform") ||
-    q.includes("what is gexzora") ||
-    q.includes("hello") ||
-    q.includes("hi") ||
-    q.includes("hey")
-  ) {
-    return {
-      text: "GEXZORA gives you two clean tools: (1) our Web Platform — Z-Gamma (ceilings & floors), D-Pulse (dealer Greeks), Velocity-X (hedging speed), and Gexzora Glimpz (10-second regime read) — plus (2) native indicators for ATAS, NinjaTrader 8, and TradingView.",
+    },
+    {
+      score: scoreWords(q, ["gexzora", "platform", "terminal", "features", "what", "offer", "about"]),
+      text: "GEXZORA gives you two clean tools: (1) our Web Platform — Z-Gamma, D-Pulse, Velocity-X, and Gexzora Glimpz — for live options gamma & flow, plus (2) native indicators for ATAS, NinjaTrader 8, and TradingView.",
       links: [
         { label: "Open Z-Gamma", href: "/classic" },
         { label: "Open Gexzora Glimpz", href: "/monitor" },
         { label: "Indicators", href: "/indicators" },
       ],
-    };
+    },
+  ];
+
+  const best = intents.reduce(
+    (acc, cur) => (cur.score > acc.score ? cur : acc),
+    { score: 0, text: "" }
+  );
+
+  if (best.score > 0) {
+    return { text: best.text, links: best.links };
   }
 
   return {
-    text: "I can help with GEXZORA Web Platform (Z-Gamma, D-Pulse, Velocity-X, Gexzora Glimpz), ATAS / NT8 / TradingView indicators, pricing, setup, or community links. Tap any quick topic below or explore our Docs!",
+    text: "I'm not sure about that one yet! I'm best at helping with GEXZORA Web Platform (Z-Gamma, D-Pulse, Velocity-X, Gexzora Glimpz), ATAS / NT8 / TradingView indicators, pricing, and setup — or you can chat with our team on Discord.",
     links: [
       { label: "Documentation", href: "/docs" },
-      { label: "Pricing", href: "/#pricing" },
+      { label: "Discord Support", href: "https://discord.gg/d6FBYB33e", external: true },
     ],
   };
 }
