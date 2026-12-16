@@ -1245,21 +1245,6 @@ export default function GexTerminal({
             </button>
 
             <ThemeToggleButton />
-
-            <Link
-              href="/indicators"
-              className={`${settings.simple ? "!hidden" : ""} hidden shrink-0 whitespace-nowrap rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:text-white xl:inline-block`}
-            >
-              NT8 & ATAS
-            </Link>
-
-            <Link
-              href="/admin"
-              className={`${settings.simple ? "!hidden" : ""} hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 font-mono text-[10px] font-semibold text-white hover:bg-white/[0.1] lg:inline-flex`}
-            >
-              <Settings className="h-3 w-3 text-sky-400" />
-              <span>Admin</span>
-            </Link>
           </div>
         </div>
       </header>
@@ -1570,53 +1555,65 @@ export default function GexTerminal({
         </main>
 
         {/* RIGHT GEXBOT-STYLE CONTROL PANEL (Hidden in Split View so each split column uses its own controls) */}
-        {!splitView && !sidebarCollapsed && (
-          <>
-            <div
-              onClick={() => setSidebarCollapsed(true)}
-              className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] min-[520px]:hidden"
-            />
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              title="Drag to resize sidebar (double-click to reset)"
-              onPointerDown={handleStartSidebarResize}
-              onDoubleClick={() => setSidebarWidth(256)}
-              className="hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-[#060910] transition-colors hover:bg-sky-500/35 md:flex"
-            >
-              <div className="h-8 w-0.5 rounded-full bg-white/15" />
-            </div>
-            <div className="fixed inset-y-0 right-0 z-50 h-full min-[520px]:static min-[520px]:z-auto min-[520px]:h-[calc(100vh-45px)]">
-              <GexControlSidebar
-              ticker={ticker}
-              widthPx={sidebarWidth}
-            tickers={tickersList}
-            activeTab={primaryTab}
-            category={category}
-            payload={payload}
-            showFuturesOverlay={showFuturesOverlay}
-            barSource={barSource}
-            replayIndex={replayIndex}
-            isPlaying={isPlaying}
-            speed={playbackSpeed}
-            onChangeTab={navigateTab}
-            onChangeTicker={setTicker}
-            onToggleFutures={() => setShowFuturesOverlay((v) => !v)}
-            onChangeCategory={setCategory}
-            onToggleBarSource={() =>
-              setBarSource((m) => (m === "vol" ? "oi" : "vol"))
-            }
-            onOpenGuide={() => setGuideOpen(true)}
-            onOpenTools={() => setToolsOpen(true)}
-            replayOpen={replayOpen}
-            onOpenReplay={() => setReplayOpen((v) => !v)}
-            onJumpLive={handleJumpLive}
-            settings={settings}
-            historyDate={historyDate}
-            />
-            </div>
-          </>
-        )}
+        <AnimatePresence initial={false}>
+          {!splitView && !sidebarCollapsed && (
+            <React.Fragment key="right-sidebar-group">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => setSidebarCollapsed(true)}
+                className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] min-[520px]:hidden"
+              />
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: "auto", opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed inset-y-0 right-0 z-50 flex h-full shrink-0 overflow-hidden min-[520px]:static min-[520px]:z-auto min-[520px]:h-[calc(100vh-45px)]"
+              >
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  title="Drag to resize sidebar (double-click to reset)"
+                  onPointerDown={handleStartSidebarResize}
+                  onDoubleClick={() => setSidebarWidth(256)}
+                  className="hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-[#060910] transition-colors hover:bg-sky-500/35 md:flex"
+                >
+                  <div className="h-8 w-0.5 rounded-full bg-white/15" />
+                </div>
+                <GexControlSidebar
+                  ticker={ticker}
+                  widthPx={sidebarWidth}
+                  tickers={tickersList}
+                  activeTab={primaryTab}
+                  category={category}
+                  payload={payload}
+                  showFuturesOverlay={showFuturesOverlay}
+                  barSource={barSource}
+                  replayIndex={replayIndex}
+                  isPlaying={isPlaying}
+                  speed={playbackSpeed}
+                  onChangeTab={navigateTab}
+                  onChangeTicker={setTicker}
+                  onToggleFutures={() => setShowFuturesOverlay((v) => !v)}
+                  onChangeCategory={setCategory}
+                  onToggleBarSource={() =>
+                    setBarSource((m) => (m === "vol" ? "oi" : "vol"))
+                  }
+                  onOpenGuide={() => setGuideOpen(true)}
+                  onOpenTools={() => setToolsOpen(true)}
+                  replayOpen={replayOpen}
+                  onOpenReplay={() => setReplayOpen((v) => !v)}
+                  onJumpLive={handleJumpLive}
+                  settings={settings}
+                  historyDate={historyDate}
+                />
+              </motion.div>
+            </React.Fragment>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Choose Tab to Split Menu (Fixed-positioned outside overflow-x-auto header so never clipped) */}

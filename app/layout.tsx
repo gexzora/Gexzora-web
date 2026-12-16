@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import GexzyWidget from "@/components/GexzyWidget";
-import PlatformTabBar from "@/components/PlatformTabBar";
 import FirstVisitTour from "@/components/FirstVisitTour";
 import "./globals.css";
 
@@ -50,7 +49,6 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
           <GexzyWidget />
-          <PlatformTabBar />
           <FirstVisitTour />
         </ThemeProvider>
       </body>

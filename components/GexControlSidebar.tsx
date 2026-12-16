@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
   ChevronLeft,
@@ -23,6 +24,7 @@ import { formatCompactNumber } from "./StrikeProfileChart";
 import type { PlaybackSpeed } from "./PlaybackBar";
 import { useMarketStatus } from "@/lib/market-status";
 import { formatClock, type ClassicSettings } from "@/lib/classic-settings";
+import AppleDropdown from "./AppleDropdown";
 
 export type SidebarTabMode = "walls" | "pulse" | "velocity" | "radar";
 
@@ -77,6 +79,7 @@ export default function GexControlSidebar({
   settings,
   historyDate,
 }: GexControlSidebarProps) {
+  const [volOpen, setVolOpen] = useState(true);
   const [oiOpen, setOiOpen] = useState(false);
   const market = useMarketStatus();
   const marketOpen = market?.phase === "open";
@@ -156,61 +159,62 @@ export default function GexControlSidebar({
       className="flex h-full w-[212px] shrink-0 flex-col justify-between border-l border-white/[0.08] bg-[#060910] font-mono text-xs text-[#dce3ee] sm:w-[228px] md:w-[var(--sidebar-w)]"
     >
       <div className="space-y-3.5 overflow-y-auto p-3.5">
-        {/* Top Row: View Mode Title + Official Page Guide (?) + Gear */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
-          <select
+        {/* Top Row: View Mode Title + Official Page Guide (?) + Tools + Gear */}
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.08] pb-2.5">
+          <AppleDropdown
             value={activeTab}
-            onChange={(e) => onChangeTab(e.target.value as SidebarTabMode)}
-            className="rounded-lg border border-white/10 bg-[#0b101b] px-2.5 py-1 text-sm font-bold text-white focus:border-sky-400 focus:outline-none"
-          >
-            <option value="walls">classic • Z-Gamma</option>
-            <option value="pulse">state • D-Pulse</option>
-            <option value="velocity">orderflow • Velocity-X</option>
-            <option value="radar">radar • All Tickers</option>
-          </select>
+            onChange={onChangeTab}
+            ariaLabel="View mode"
+            menuMinWidth={168}
+            className="mr-auto min-w-0 max-w-full text-sm font-bold"
+            options={[
+              { value: "walls", label: "Z-Gamma" },
+              { value: "pulse", label: "D-Pulse" },
+              { value: "velocity", label: "Velocity-X" },
+              { value: "radar", label: "Market Radar" },
+            ]}
+          />
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onOpenGuide}
-              title="Open Official Documentation Page Guide"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-            >
-              <HelpCircle className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenTools}
-              title="Export & Level Alerts"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-            </button>
-            <a
-              href="/admin"
-              title="Admin Controls"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white"
-            >
-              <Settings className="h-3.5 w-3.5" />
-            </a>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            title="Open Official Documentation Page Guide"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-400/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenTools}
+            title="Export & Level Alerts"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+          </button>
+          <a
+            href="/admin"
+            title="Admin Controls"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </a>
         </div>
 
         {/* Ticker & Futures Conversion Box (Exact GEXBot right panel look) */}
         <div className="space-y-2 rounded-xl border border-white/[0.09] bg-[#04060b] p-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] uppercase text-slate-500">ticker</span>
-            <select
+            <AppleDropdown
               value={ticker}
-              onChange={(e) => onChangeTicker(e.target.value)}
-              className="rounded border border-white/15 bg-[#0a0f1a] px-2 py-0.5 text-xs font-bold text-white focus:outline-none"
-            >
-              {tickers.map((t) => (
-                <option key={t.symbol} value={t.symbol}>
-                  {t.symbol}
-                </option>
-              ))}
-            </select>
+              onChange={onChangeTicker}
+              ariaLabel="Select ticker"
+              menuMinWidth={136}
+              className="px-2 py-0.5 text-xs font-bold"
+              options={tickers.map((t) => ({
+                value: t.symbol,
+                label: t.symbol,
+              }))}
+            />
             <button
               type="button"
               disabled={!hasFutures}
@@ -326,52 +330,76 @@ export default function GexControlSidebar({
           )}
         </div>
 
-        {/* VOLUME Section */}
-        <div className="space-y-1.5 border-t border-white/[0.08] pt-3 tabular-nums">
-          <div className="flex items-center justify-between">
+        {/* VOLUME Accordion Section */}
+        <div className="border-t border-white/[0.08] pt-3 tabular-nums">
+          <button
+            type="button"
+            onClick={() => setVolOpen((v) => !v)}
+            className="flex w-full items-center justify-between text-left"
+          >
             <span className="text-xs font-bold text-white">volume</span>
-            <button
-              type="button"
-              onClick={onToggleBarSource}
-              className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-                barSource === "vol"
-                  ? "bg-sky-500/20 text-sky-300"
-                  : "bg-white/[0.05] text-slate-400 hover:text-white"
-              }`}
-            >
-              {barSource === "vol" ? "PLOTTED" : "SHOW VOL"}
-            </button>
-          </div>
-          <div className="flex justify-between text-[11px]">
-            <span className="text-amber-400">zero gamma</span>
-            <span className="font-bold text-amber-300">{fmt(volZG)}</span>
-          </div>
-          <div className="flex justify-between text-[11px]">
-            <span className="text-emerald-400">major positive</span>
-            <span className="font-bold text-emerald-400">{fmt(volCW)}</span>
-          </div>
-          <div className="flex justify-between text-[11px]">
-            <span className="text-rose-400">major negative</span>
-            <span className="font-bold text-rose-400">{fmt(volPW)}</span>
-          </div>
-          <div className="flex justify-between text-[11px]">
-            <span className="text-slate-400">net gex</span>
-            <span
-              className={`font-bold ${
-                netVol >= 0 ? "text-emerald-400" : "text-rose-400"
-              }`}
-            >
-              {formatCompactNumber(netVol)}
+            <span className="flex items-center gap-1.5">
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleBarSource();
+                }}
+                className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                  barSource === "vol"
+                    ? "bg-sky-500/20 text-sky-300"
+                    : "bg-white/[0.05] text-slate-400 hover:text-white"
+                }`}
+              >
+                {barSource === "vol" ? "PLOTTED" : "SHOW VOL"}
+              </span>
+              {volOpen ? (
+                <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              )}
             </span>
-          </div>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {volOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="mt-2 space-y-1.5">
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-amber-400">zero gamma</span>
+                    <span className="font-bold text-amber-300">{fmt(volZG)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-emerald-400">major positive</span>
+                    <span className="font-bold text-emerald-400">{fmt(volCW)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-rose-400">major negative</span>
+                    <span className="font-bold text-rose-400">{fmt(volPW)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-slate-400">net gex</span>
+                    <span
+                      className={`font-bold ${
+                        netVol >= 0 ? "text-emerald-400" : "text-rose-400"
+                      }`}
+                    >
+                      {formatCompactNumber(netVol)}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* OPEN INTEREST Accordion Section */}
-        <div
-          className={`border-t border-white/[0.08] pt-3 tabular-nums ${
-            settings.simple ? "hidden" : ""
-          }`}
-        >
+        <div className="border-t border-white/[0.08] pt-3 tabular-nums">
           <button
             type="button"
             onClick={() => setOiOpen((v) => !v)}
@@ -400,32 +428,42 @@ export default function GexControlSidebar({
             </span>
           </button>
 
-          {oiOpen && (
-            <div className="mt-2 space-y-1.5">
-              <div className="flex justify-between text-[11px]">
-                <span className="text-amber-400/90">oi zero gamma</span>
-                <span className="text-amber-300">{fmt(oiZG)}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-emerald-400/90">oi major pos</span>
-                <span className="text-emerald-300">{fmt(oiCW)}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-rose-400/90">oi major neg</span>
-                <span className="text-rose-300">{fmt(oiPW)}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-slate-400">oi net gex</span>
-                <span
-                  className={
-                    netOi >= 0 ? "text-emerald-300" : "text-rose-300"
-                  }
-                >
-                  {formatCompactNumber(netOi)}
-                </span>
-              </div>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {oiOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="mt-2 space-y-1.5">
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-amber-400/90">oi zero gamma</span>
+                    <span className="text-amber-300">{fmt(oiZG)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-emerald-400/90">oi major pos</span>
+                    <span className="text-emerald-300">{fmt(oiCW)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-rose-400/90">oi major neg</span>
+                    <span className="text-rose-300">{fmt(oiPW)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px]">
+                    <span className="text-slate-400">oi net gex</span>
+                    <span
+                      className={
+                        netOi >= 0 ? "text-emerald-300" : "text-rose-300"
+                      }
+                    >
+                      {formatCompactNumber(netOi)}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 

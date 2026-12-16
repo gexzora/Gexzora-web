@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Camera,
   CalendarDays,
@@ -24,6 +25,7 @@ import type {
 } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import { useTheme } from "./ThemeProvider";
+import AppleDropdown from "./AppleDropdown";
 import { HISTORY_UI_ENABLED } from "@/lib/market-status";
 import {
   TIME_ZONE_OPTIONS,
@@ -137,6 +139,15 @@ export default function UnifiedGexCanvas({
     innerWPx: number;
     innerHPx: number;
   } | null>(null);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("gz-fullscreen", { detail: isFullscreen })
+    );
+    return () => {
+      window.dispatchEvent(new CustomEvent("gz-fullscreen", { detail: false }));
+    };
+  }, [isFullscreen]);
 
   // Measure real container pixels so candles, wicks, circles and text render 1:1 without distortion
   useEffect(() => {
@@ -752,12 +763,15 @@ export default function UnifiedGexCanvas({
       : "cursor-crosshair";
 
   return (
-    <div
-      className={`relative flex h-full w-full flex-col bg-[#04060b] select-none ${
+    <motion.div
+      layout
+      transition={{ layout: { duration: 0.38, ease: [0.22, 1, 0.36, 1] } }}
+      className={`flex h-full w-full flex-col bg-[#04060b] select-none ${
         settings.font === "mono" ? "gz-font-mono" : "gz-font-sans"
-      } ${isFullscreen ? "fixed inset-0 z-50" : ""}`}
+      } ${isFullscreen ? "fixed inset-0 z-50" : "relative"}`}
     >
-      {/* Single-line toolbar controls + session date controls */}
+      {/* Single-line toolbar controls + session date controls (only when non-empty) */}
+      {(historyDate || replayIndex !== null || marketLabel || HISTORY_UI_ENABLED) && (
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/[0.06] bg-[#060910] px-3 py-1.5 text-[11.5px] tabular-nums">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
           {historyDate && (
@@ -770,99 +784,9 @@ export default function UnifiedGexCanvas({
               REPLAY {replayIndex + 1}/{points.length}
             </span>
           )}
-          {!simple && hoveredStrike && strikes.length > 0 && (
-            <span className="hidden text-sky-300 md:inline">
-              Strike {fmtPrice(hoveredStrike.strike)} (
-              {effectiveBarSource === "oi" ? "OI" : "Vol"}:{" "}
-              {formatCompactNumber(
-                effectiveBarSource === "oi"
-                  ? hoveredStrike.netGexOi
-                  : hoveredStrike.netGexVol
-              )}
-              )
-            </span>
-          )}
         </div>
 
         <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] text-slate-500">
-          {!historyDate && updatedAt ? (
-            <span title="Last feed update" className="hidden whitespace-nowrap 2xl:inline">
-              upd {fmtFull(updatedAt)}
-            </span>
-          ) : null}
-          {strikes.length > 0 && (
-            <span className="hidden whitespace-nowrap 2xl:inline">
-              {effectiveBarSource === "oi" ? "Open Interest" : "Volume GEX"}
-              {showPriors && effectiveBarSource === "vol" ? " + Priors" : ""}
-            </span>
-          )}
-
-          {/* Plain labelled switches: bar source + chart type */}
-          <div className="flex items-center gap-1 text-[10.5px]">
-            <span className="hidden text-slate-500 xl:inline">Bars</span>
-            <div className="flex rounded-md border border-white/10 bg-black/40 p-0.5">
-              {(["vol", "oi"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  disabled={strikes.length === 0}
-                  onClick={() => {
-                    if (effectiveBarSource !== v) onToggleBarSource();
-                  }}
-                  title={
-                    v === "vol"
-                      ? "Volume: gamma from options traded today (changes live)"
-                      : "Open Interest: gamma from contracts already open (steadier, set at the open)"
-                  }
-                  className={`rounded px-2 py-0.5 transition disabled:opacity-40 ${
-                    effectiveBarSource === v
-                      ? v === "vol"
-                        ? "bg-emerald-500/25 font-semibold text-emerald-200"
-                        : "bg-amber-500/25 font-semibold text-amber-200"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {v === "vol" ? "Volume" : "Open Int."}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-[10.5px]">
-            <span className="hidden text-slate-500 xl:inline">Chart</span>
-            <div className="flex rounded-md border border-white/10 bg-black/40 p-0.5">
-              {(["candles", "line"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setChartStyle(v)}
-                  className={`rounded px-2 py-0.5 transition ${
-                    chartStyle === v
-                      ? "bg-sky-500/25 font-semibold text-sky-200"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {v === "candles" ? "Candles" : "Line"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex rounded-md border border-white/10 bg-black/40 p-0.5 text-[10.5px]">
-            {([true, false] as const).map((v) => (
-              <button
-                key={String(v)}
-                type="button"
-                onClick={() => onChangeSettings({ simple: v })}
-                className={`rounded px-2 py-0.5 transition ${
-                  simple === v
-                    ? "bg-sky-500/25 font-semibold text-sky-200"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {v ? "Simple" : "Advanced"}
-              </button>
-            ))}
-          </div>
-
           {marketLabel && (
             <span className="hidden shrink-0 rounded bg-slate-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300 sm:inline">
               {marketLabel} · showing last session
@@ -912,24 +836,60 @@ export default function UnifiedGexCanvas({
           )}
         </div>
       </div>
-
-      {simple && (
-        <PlainSummary
-          ticker={showFuturesOverlay && futures ? futures.futuresSymbol : ticker}
-          spot={fmtPrice(effectiveSpot)}
-          zeroGamma={fmtPrice(activeZeroGamma)}
-          callWall={fmtPrice(activeCallWall)}
-          putWall={fmtPrice(activePutWall)}
-          above={effectiveSpot >= activeZeroGamma}
-          historical={!!historyDate}
-        />
       )}
+
+      <AnimatePresence initial={false}>
+        {simple && (
+          <motion.div
+            key="plain-summary"
+            initial={{ height: 0, opacity: 0, y: -6 }}
+            animate={{ height: "auto", opacity: 1, y: 0 }}
+            exit={{ height: 0, opacity: 0, y: -6 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <PlainSummary
+              ticker={showFuturesOverlay && futures ? futures.futuresSymbol : ticker}
+              spot={fmtPrice(effectiveSpot)}
+              zeroGamma={fmtPrice(activeZeroGamma)}
+              callWall={fmtPrice(activeCallWall)}
+              putWall={fmtPrice(activePutWall)}
+              above={effectiveSpot >= activeZeroGamma}
+              historical={!!historyDate}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main 1:1 Pixel SVG Canvas */}
       <div
         ref={canvasWrapRef}
         className="relative flex-1 overflow-hidden touch-none"
       >
+        {!simple && hoveredStrike && strikes.length > 0 && (
+          <div
+            style={{ left: padL + 8, bottom: padB + 8 }}
+            className="pointer-events-none absolute z-20 hidden rounded-md border border-white/10 bg-[#060910]/85 px-2 py-1 text-[11px] tabular-nums text-sky-300 backdrop-blur-sm md:block"
+          >
+            Strike {fmtPrice(hoveredStrike.strike)} (
+            {effectiveBarSource === "oi" ? "OI" : "Vol"}:{" "}
+            {formatCompactNumber(
+              effectiveBarSource === "oi"
+                ? hoveredStrike.netGexOi
+                : hoveredStrike.netGexVol
+            )}
+            )
+          </div>
+        )}
+        {strikes.length > 0 && (
+          <div
+            style={{ right: padR + 8, bottom: padB + 8 }}
+            className="pointer-events-none absolute z-20 rounded-md border border-white/10 bg-[#060910]/85 px-2 py-1 text-[11px] tabular-nums text-slate-400 backdrop-blur-sm"
+          >
+            {effectiveBarSource === "oi" ? "Open Interest" : "Volume GEX"}
+            {showPriors && effectiveBarSource === "vol" ? " + Priors" : ""}
+          </div>
+        )}
         {/* Subtle GEXZORA Watermark */}
         <div
           className={`pointer-events-none absolute right-[122px] top-8 z-10 items-center gap-2 opacity-20 ${
@@ -947,7 +907,11 @@ export default function UnifiedGexCanvas({
         </div>
 
         {/* Clean GEXBot-Style Floating Vertical Right Toolbar */}
-        <div className="absolute right-2.5 top-7 z-20 flex flex-col gap-1 rounded-xl border border-white/10 bg-[#080c15]/90 p-1 font-mono text-[10px] shadow-xl backdrop-blur">
+        <motion.div
+          layout
+          transition={{ layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
+          className="absolute right-2.5 top-7 z-20 flex flex-col gap-1 rounded-xl border border-white/10 bg-[#080c15]/90 p-1 font-mono text-[10px] shadow-xl backdrop-blur"
+        >
           <button
             type="button"
             onClick={onToggleSidebar}
@@ -972,14 +936,23 @@ export default function UnifiedGexCanvas({
               <Maximize2 className="h-3.5 w-3.5" />
             )}
           </button>
-          <button
-            type="button"
-            onClick={handleSaveSnapshot}
-            title="Copy levels summary"
-            className={`${simple ? "hidden" : "flex"} h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white`}
-          >
-            <Camera className="h-3.5 w-3.5" />
-          </button>
+          <AnimatePresence initial={false}>
+            {!simple && (
+              <motion.button
+                key="sc-camera"
+                type="button"
+                onClick={handleSaveSnapshot}
+                title="Copy levels summary"
+                initial={{ height: 0, opacity: 0, scale: 0.75 }}
+                animate={{ height: 28, opacity: 1, scale: 1 }}
+                exit={{ height: 0, opacity: 0, scale: 0.75 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="flex w-7 items-center justify-center overflow-hidden rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <Camera className="h-3.5 w-3.5 shrink-0" />
+              </motion.button>
+            )}
+          </AnimatePresence>
           <button
             type="button"
             onClick={() =>
@@ -1002,16 +975,25 @@ export default function UnifiedGexCanvas({
           >
             {effectiveBarSource === "oi" ? "OI" : "VOL"}
           </button>
-          <button
-            type="button"
-            onClick={onTogglePriors}
-            title="Toggle Lookback Prior Dots"
-            className={`${simple ? "hidden" : "flex"} h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 ${
-              showPriors ? "text-sky-400" : "text-slate-600"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-          </button>
+          <AnimatePresence initial={false}>
+            {!simple && (
+              <motion.button
+                key="sc-priors"
+                type="button"
+                onClick={onTogglePriors}
+                title="Toggle Lookback Prior Dots"
+                initial={{ height: 0, opacity: 0, scale: 0.75 }}
+                animate={{ height: 28, opacity: 1, scale: 1 }}
+                exit={{ height: 0, opacity: 0, scale: 0.75 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className={`flex w-7 items-center justify-center overflow-hidden rounded-lg hover:bg-white/10 ${
+                  showPriors ? "text-sky-400" : "text-slate-600"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+              </motion.button>
+            )}
+          </AnimatePresence>
           <div className="my-0.5 h-px bg-white/10" />
           <button
             type="button"
@@ -1029,22 +1011,67 @@ export default function UnifiedGexCanvas({
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
-          <button
+          <AnimatePresence initial={false}>
+            {!simple && (
+              <motion.button
+                key="sc-crosshair"
+                type="button"
+                onClick={() => {
+                  setCustomYRange(null);
+                  setZoomAroundSpot((v) => !v);
+                }}
+                title="Focus tight around Spot"
+                initial={{ height: 0, opacity: 0, scale: 0.75 }}
+                animate={{ height: 28, opacity: 1, scale: 1 }}
+                exit={{ height: 0, opacity: 0, scale: 0.75 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className={`flex w-7 items-center justify-center overflow-hidden rounded-lg hover:bg-white/10 ${
+                  zoomAroundSpot && !customYRange
+                    ? "text-cyan-300"
+                    : "text-slate-400"
+                }`}
+              >
+                <Crosshair className="h-3.5 w-3.5 shrink-0" />
+              </motion.button>
+            )}
+          </AnimatePresence>
+          <div className="my-0.5 h-px bg-white/10" />
+          <motion.button
             type="button"
-            onClick={() => {
-              setCustomYRange(null);
-              setZoomAroundSpot((v) => !v);
-            }}
-            title="Focus tight around Spot"
-            className={`${simple ? "hidden" : "flex"} h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 ${
-              zoomAroundSpot && !customYRange
-                ? "text-cyan-300"
-                : "text-slate-400"
+            whileTap={{ scale: 0.88 }}
+            onClick={() => onChangeSettings({ simple: !simple })}
+            aria-pressed={simple}
+            title={
+              simple
+                ? "Beginner friendly view (ON) — click for Advanced"
+                : "Beginner friendly view (OFF) — click to enable"
+            }
+            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-white/10 ${
+              simple
+                ? "bg-sky-500/20 text-sky-300"
+                : "text-slate-400 hover:text-white"
             }`}
           >
-            <Crosshair className="h-3.5 w-3.5" />
-          </button>
-          <div className="my-0.5 h-px bg-white/10" />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-3.5 w-3.5"
+              aria-hidden="true"
+            >
+              <g transform="rotate(45 12 12)">
+                <path d="M10.5 2.5a1.5 1.5 0 0 1 3 0c0 1 1 1.5 1 2.5h-5c0-1 1-1.5 1-2.5Z" />
+                <rect x="7.5" y="5" width="9" height="2.6" rx="1.2" />
+                <path d="M8.5 7.6h7c.9 1.6 1.2 3.4 1.2 5.4v5.5a2.5 2.5 0 0 1-2.5 2.5h-4.4a2.5 2.5 0 0 1-2.5-2.5V13c0-2 .3-3.8 1.2-5.4Z" />
+                <path d="M10.5 11.5h3" />
+                <path d="M10.5 14.5h3" />
+                <path d="M10.5 17.5h3" />
+              </g>
+            </svg>
+          </motion.button>
           <button
             type="button"
             onClick={() => setSettingsOpen((v) => !v)}
@@ -1055,16 +1082,19 @@ export default function UnifiedGexCanvas({
           >
             <Settings2 className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </motion.div>
 
-        {settingsOpen && (
-          <SettingsPopover
-            settings={settings}
-            onChange={onChangeSettings}
-            onReset={onResetSettings}
-            onClose={() => setSettingsOpen(false)}
-          />
-        )}
+        <AnimatePresence>
+          {settingsOpen && (
+            <SettingsPopover
+              key="chart-settings-popover"
+              settings={settings}
+              onChange={onChangeSettings}
+              onReset={onResetSettings}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Empty state for dates without recorded data */}
         {historyDate && !historyLoading && points.length === 0 && (
@@ -1712,7 +1742,7 @@ export default function UnifiedGexCanvas({
           )}
         </svg>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -1946,9 +1976,14 @@ function SettingsPopover({
   const heading =
     "mb-1 mt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 first:mt-0";
   return (
-    <div
+    <motion.div
       data-no-zoom
-      className="absolute right-12 top-7 z-40 max-h-[calc(100%-44px)] w-[272px] overflow-y-auto rounded-xl border border-white/12 bg-[#0a0f1a]/97 p-3 shadow-2xl backdrop-blur"
+      initial={{ opacity: 0, scale: 0.94, x: 8, y: -4 }}
+      animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95, x: 6, y: -4 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      style={{ transformOrigin: "top right" }}
+      className="absolute right-12 top-7 z-40 max-h-[calc(100%-44px)] w-[272px] overflow-y-auto rounded-2xl border border-white/[0.14] bg-[#0e1420]/90 p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl"
     >
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[13px] font-semibold text-white">
@@ -1967,19 +2002,17 @@ function SettingsPopover({
       <label className="mb-1 block text-[11px] text-slate-400">
         Display time zone
       </label>
-      <select
+      <AppleDropdown
         value={settings.timeZone}
-        onChange={(e) =>
-          onChange({ timeZone: e.target.value as ClassicSettings["timeZone"] })
-        }
-        className="mb-1 w-full rounded-md border border-white/10 bg-[#0b101b] px-2 py-1.5 text-[12px] text-white focus:border-sky-400 focus:outline-none"
-      >
-        {TIME_ZONE_OPTIONS.map((z) => (
-          <option key={z.id} value={z.id}>
-            {z.label}
-          </option>
-        ))}
-      </select>
+        onChange={(v) => onChange({ timeZone: v })}
+        ariaLabel="Display time zone"
+        menuMinWidth={246}
+        className="mb-1 w-full py-1.5 text-[12px]"
+        options={TIME_ZONE_OPTIONS.map((z) => ({
+          value: z.id,
+          label: z.label,
+        }))}
+      />
       <Toggle
         label="Show seconds"
         value={settings.showSeconds}
@@ -2039,11 +2072,6 @@ function SettingsPopover({
 
       <div className={heading}>Overlays</div>
       <Toggle
-        label="Simple view (beginner friendly)"
-        value={settings.simple}
-        onChange={(v) => onChange({ simple: v })}
-      />
-      <Toggle
         label="Hover tooltip"
         value={settings.tooltip}
         onChange={(v) => onChange({ tooltip: v })}
@@ -2071,7 +2099,7 @@ function SettingsPopover({
       >
         Reset to defaults
       </button>
-    </div>
+    </motion.div>
   );
 }
 
