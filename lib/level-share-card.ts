@@ -144,16 +144,29 @@ export function downloadLevelShareCard(
   ctx.lineTo(width - 120, 28);
   ctx.stroke();
 
-  // Brand emblem box
-  drawRoundedRect(ctx, 60, 56, 36, 36, 9);
-  ctx.fillStyle = "rgba(29, 155, 240, 0.18)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = "#38bdf8";
-  ctx.font = "bold 20px monospace";
-  ctx.fillText("G", 71, 81);
+  // Brand emblem box (draws real /gexzora-logo.jpg when loaded, fallback to "G")
+  const drawHeaderLogo = (logoImg?: HTMLImageElement | null) => {
+    drawRoundedRect(ctx, 60, 55, 38, 38, 9);
+    ctx.fillStyle = "rgba(29, 155, 240, 0.16)";
+    ctx.fill();
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+      ctx.save();
+      drawRoundedRect(ctx, 60, 55, 38, 38, 9);
+      ctx.clip();
+      ctx.drawImage(logoImg, 60, 55, 38, 38);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 20px monospace";
+      ctx.fillText("G", 72, 81);
+    }
+    drawRoundedRect(ctx, 60, 55, 38, 38, 9);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+  };
+
+  drawHeaderLogo(null);
 
   // Header brand + subtitle
   ctx.fillStyle = "#f8fafc";
@@ -373,8 +386,21 @@ export function downloadLevelShareCard(
   ctx.font = "bold 13px monospace";
   ctx.fillText("Z-Gamma · D-Pulse · Velocity-X · Gexzora Glimpz", width - 446, height - 52);
 
-  const link = document.createElement("a");
-  link.download = `gexzora-${payload.ticker.toLowerCase()}-levels.png`;
-  link.href = canvas.toDataURL("image/png");
-  link.click();
+  const triggerDownload = () => {
+    const link = document.createElement("a");
+    link.download = `gexzora-${payload.ticker.toLowerCase()}-levels.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
+
+  const logo = new Image();
+  logo.crossOrigin = "anonymous";
+  logo.onload = () => {
+    drawHeaderLogo(logo);
+    triggerDownload();
+  };
+  logo.onerror = () => {
+    triggerDownload();
+  };
+  logo.src = "/gexzora-logo.jpg";
 }
