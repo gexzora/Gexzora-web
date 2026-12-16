@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Layers, Monitor, Terminal } from "lucide-react";
 import SiteNavbar from "@/components/SiteNavbar";
 import GexzoraBrand from "@/components/GexzoraBrand";
+import SocialLinks from "@/components/SocialLinks";
 
 export default function DocumentationPage() {
   const sections = [
@@ -102,8 +103,9 @@ export default function DocumentationPage() {
       </main>
 
       <footer className="relative z-10 border-t border-white/[0.07] bg-[#030407] py-10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
           <GexzoraBrand subtitle="DOCUMENTATION" />
+          <SocialLinks />
           <span className="font-mono text-xs text-slate-500">
             GEXZORA Trading Technology
           </span>

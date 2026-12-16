@@ -19,6 +19,7 @@ import {
 import type { GexTerminalPayload, PlanConfig } from "@/lib/types";
 import GexzoraBrand from "./GexzoraBrand";
 import SiteNavbar from "./SiteNavbar";
+import SocialLinks from "./SocialLinks";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import type { RadarTickerItem } from "./MultiTickerGrid";
 import {
@@ -963,7 +964,8 @@ export default function HomeLanding() {
               Informational analytics only — not financial advice.
             </span>
           </div>
-          <div className="flex gap-5 font-mono text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-5 font-mono text-xs text-slate-400">
+            <SocialLinks />
             <Link href="/classic" className="hover:text-white">
               Terminal
             </Link>

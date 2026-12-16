@@ -21,6 +21,7 @@ import {
 } from "@/lib/indicators-catalog";
 import SiteNavbar from "./SiteNavbar";
 import GexzoraBrand from "./GexzoraBrand";
+import SocialLinks from "./SocialLinks";
 
 interface IndicatorsMarketplaceProps {
   activeCategory?: IndicatorCategorySlug;
@@ -356,7 +357,8 @@ export default function IndicatorsMarketplace({
             <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
             <span>Informational analytics & software tools — not financial advice.</span>
           </div>
-          <div className="flex gap-5 font-mono text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-5 font-mono text-xs text-slate-400">
+            <SocialLinks />
             <Link href="/classic" className="hover:text-white">
               Platform
             </Link>
