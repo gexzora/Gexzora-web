@@ -131,7 +131,7 @@ function getGexzyReply(rawInput: string): {
 
   if (atasScore > 0 && nt8Score > 0) {
     return {
-      text: "Both ATAS ($29–$69/mo) and NinjaTrader 8 ($35–$79/mo) include Orderflow (Footprint, Big Trades, CVD), Volume & Market Profile (TPO), and MBO & Liquidity Heatmap. ATAS uses native .dll modules, while NT8 uses compiled NinjaScript .zip add-ons.",
+      text: "Both ATAS and NinjaTrader 8 include Orderflow (Footprint, Big Trades, CVD), Volume & Market Profile (TPO), and MBO & Liquidity Heatmap. ATAS uses native .dll modules, while NT8 uses compiled NinjaScript .zip add-ons.",
       links: [
         { label: "ATAS Indicators", href: "/indicators/atas" },
         { label: "NinjaTrader 8", href: "/indicators/ninjatrader-8" },
@@ -150,7 +150,7 @@ function getGexzyReply(rawInput: string): {
         "price", "pricing", "cost", "plan", "plans", "free", "demo",
         "trial", "monthly", "yearly", "annual", "cancel", "subscription", "affordable", "cheap",
       ]),
-      text: "You can try the Web Platform free in Demo mode with no sign-in required! Paid Web plans start at $49/mo (or 20% off yearly). Standalone Indicator packages start at $29/mo for ATAS, $35/mo for NinjaTrader 8, and $19/mo for TradingView — cancel anytime.",
+      text: "You can try the Web Platform free in Demo mode with no sign-in required! Current web plan prices are in the Pricing section, and each indicator shows its price on its product page.",
       links: [
         { label: "Compare Plans", href: "/#pricing" },
         { label: "Try Free Demo", href: "/classic" },
@@ -186,10 +186,20 @@ function getGexzyReply(rawInput: string): {
     },
     {
       score:
+        scoreWords(q, ["gexzora profile", "volume profile", "market profile", "tpo", "naked poc", "range profile", "session replay"]) +
+        (q.includes("profile") && (nt8Score > 0 || q.includes("gexzora")) ? 2 : 0),
+      text: "GEXZORA Profile (NT8) combines Volume Profile, Delta Profile, Market Profile (TPO), VWAP, Naked POC tracking, Range Profile (Alt+Drag), and built-in bar-by-bar Session Replay in one NinjaTrader 8 indicator.",
+      links: [
+        { label: "View GEXZORA Profile", href: "/indicators/ninjatrader-8/gexzora-profile" },
+        { label: "All NT8 Indicators", href: "/indicators/ninjatrader-8" },
+      ],
+    },
+    {
+      score:
         atasScore +
         nt8Score +
         tvScore +
-        scoreWords(q, ["indicator", "indicators", "footprint", "mbo", "profile", "vp", "mp", "tpo", "heatmap", "big trades"]),
+        scoreWords(q, ["indicator", "indicators", "footprint", "mbo", "profile", "vp", "mp", "heatmap", "big trades"]),
       text: "Our Indicators Marketplace is organized into ATAS (.dll), NinjaTrader 8 (NinjaScript), and TradingView (Pine v5). Modules are split cleanly into Orderflow (Footprint, Big Trades, CVD), VP & MP (TPO), and MBO & Liquidity. Native GEX Add-Ons & Automated Algos are coming soon!",
       links: [
         { label: "ATAS", href: "/indicators/atas" },
@@ -297,16 +307,26 @@ function loadTransparentPerch(): Promise<string> {
         let head = 0;
         let tail = 0;
 
-        const isBackdrop = (idx: number) => {
+        const isProtectedCore = (x: number, y: number) => {
+          // Strict inner ellipses inside the head/hair and torso so corners around the head stay transparent
+          const hx = (x - w * 0.5) / (w * 0.15);
+          const hy = (y - h * 0.41) / (h * 0.17);
+          const tx = (x - w * 0.5) / (w * 0.18);
+          const ty = (y - h * 0.76) / (h * 0.12);
+          return hx * hx + hy * hy <= 1 || tx * tx + ty * ty <= 1;
+        };
+
+        const isBackdrop = (idx: number, x: number, y: number) => {
+          if (isProtectedCore(x, y)) return false;
           const p = idx * 4;
-          return data[p] < 30 && data[p + 1] < 36 && data[p + 2] < 48;
+          return data[p] < 16 && data[p + 1] < 20 && data[p + 2] < 30;
         };
 
         const pushIfBg = (x: number, y: number) => {
           if (x < 0 || x >= w || y < 0 || y >= h) return;
           const idx = y * w + x;
           if (visited[idx]) return;
-          if (isBackdrop(idx)) {
+          if (isBackdrop(idx, x, y)) {
             visited[idx] = 1;
             queue[tail++] = idx;
           }
@@ -569,7 +589,11 @@ export default function GexzyWidget() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div
+      className={`fixed bottom-20 right-3 z-50 flex origin-bottom-right flex-col items-end gap-3 lg:bottom-5 lg:right-5 ${
+        open ? "" : "max-md:scale-[0.7]"
+      }`}
+    >
       <AnimatePresence>
         {open && (
           <motion.div

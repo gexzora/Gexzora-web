@@ -335,6 +335,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeleteUser = async (id: string, email: string) => {
+    if (!window.confirm(`Delete ${email}? This cannot be undone.`)) return;
     const res = await fetch(`/api/admin/users?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
       headers: { "x-admin-secret": secret },
@@ -896,6 +897,12 @@ export default function AdminDashboardPage() {
                   <div className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-3 font-mono text-[11px] text-rose-200">
                     LAST ERROR: {health.lastError}
                   </div>
+                )}
+
+                {health?.lastError && (
+                  <p className="text-[11px] text-rose-300">
+                    Visitors are seeing sample data. Check the feed key, then press Test Live.
+                  </p>
                 )}
 
                 {/* Supabase Cloud Auth & Postgres Panel */}

@@ -1,0 +1,386 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import type { GexTerminalPayload, PlanConfig } from "@/lib/types";
+import { COMING_SOON, INDICATOR_PRODUCTS } from "@/lib/indicators-catalog";
+import GexzoraBrand from "./GexzoraBrand";
+import LegalLinks from "./LegalLinks";
+import SiteNavbar from "./SiteNavbar";
+import SocialLinks from "./SocialLinks";
+
+const STEPS = [
+  {
+    title: "Open the free demo",
+    text: "No sign-up and no card. Pick a symbol such as SPX or QQQ.",
+  },
+  {
+    title: "Read three lines",
+    text: "Ceiling, floor and flip line show where price may slow down or speed up.",
+  },
+  {
+    title: "Follow the plain plan",
+    text: "Glimpz tells you in one sentence whether the day looks calm, fast or unclear.",
+  },
+];
+
+const PAGES = [
+  { href: "/monitor", name: "Today's plan", brand: "Gexzora Glimpz", text: "Start here. One plain sentence plus the key levels.", start: true },
+  { href: "/classic", name: "Levels", brand: "Z-Gamma", text: "Ceiling, floor and flip line drawn on a live chart." },
+  { href: "/state", name: "Strike detail", brand: "D-Pulse", text: "Which strike prices hold the most dealer positioning." },
+  { href: "/orderflow", name: "Flow speed", brand: "Velocity-X", text: "How fast option hedging is building through the day." },
+  { href: "/radar", name: "Radar", brand: "Market Radar", text: "Several symbols side by side at a glance." },
+];
+
+const PLAN_FEATURES: Record<string, string[]> = {
+  free: ["SPY and QQQ, delayed or demo data", "Ceiling, floor and flip line", "1 device"],
+  core: ["All enabled symbols", "Levels and Strike detail", "Flow speed charts", "TradingView level export", "2 devices"],
+  pro: ["Everything in GEX Core", "All Greeks: DEX, Vanna and Charm", "ES and NQ futures prices", "Price alerts and written summary", "4 devices"],
+};
+
+const FALLBACK_PLANS: PlanConfig[] = [
+  { id: "free", name: "Free / Delayed", priceMonthly: 0, delaySeconds: 900, maxConcurrentSessions: 1, allowedMetrics: [], allowedTickers: ["SPY", "QQQ"] },
+  { id: "core", name: "GEX Core", priceMonthly: 19, delaySeconds: 3, maxConcurrentSessions: 2, allowedMetrics: [], allowedTickers: ["*"] },
+  { id: "pro", name: "Pro Greeks + Futures", priceMonthly: 129, delaySeconds: 0, maxConcurrentSessions: 4, allowedMetrics: [], allowedTickers: ["*"] },
+];
+
+const FAQS = [
+  { q: "I am new to options. Can I use this?", a: "Yes. Start with Today's plan. Every page has a Guide button with simple examples." },
+  { q: "Can I try it before paying?", a: "Yes. The demo terminal opens without an account or a card." },
+  { q: "Is the demo showing real market prices?", a: "Not always. Whenever the data is sample data, the page says so at the top." },
+  { q: "Does it tell me what to buy or sell?", a: "No. It shows levels and describes conditions. Trading decisions are yours." },
+  { q: "Which trading platforms have indicators?", a: "ATAS, NinjaTrader 8 and TradingView. Each product page shows whether it is available or coming soon." },
+];
+
+const primaryBtn =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#1d9bf0] px-6 py-3.5 text-sm font-bold text-white transition hover:brightness-110";
+const secondaryBtn =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/[0.08]";
+const card = "rounded-2xl border border-white/[0.09] bg-[#070a10] p-6";
+
+function SectionHead({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="max-w-2xl">
+      <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">{title}</h2>
+      <p className="mt-2 text-base leading-relaxed text-slate-400">{text}</p>
+    </div>
+  );
+}
+
+function LevelCard() {
+  const [ticker, setTicker] = useState("SPX");
+  const [data, setData] = useState<GexTerminalPayload | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    fetch(`/api/gex?ticker=${ticker}&pkg=classic&category=zero`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => active && setData(d?.payload ?? null))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [ticker]);
+
+  const rows = data
+    ? [
+        { label: "Ceiling", value: data.majors.majorPosVol, note: "Price often slows here", dot: "bg-emerald-400" },
+        { label: "Price now", value: data.spot, note: "Where the market is", dot: "bg-sky-400" },
+        { label: "Flip line", value: data.majors.zeroGamma, note: "Calm above, faster below", dot: "bg-amber-400" },
+        { label: "Floor", value: data.majors.majorNegVol, note: "Price often holds here", dot: "bg-rose-400" },
+      ].sort((a, b) => b.value - a.value)
+    : [];
+
+  const sample = data && data.source !== "LIVE_GEXBOT";
+
+  return (
+    <div className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1" role="group" aria-label="Choose symbol">
+          {["SPX", "NDX", "SPY", "QQQ"].map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={t === ticker}
+              onClick={() => setTicker(t)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                t === ticker ? "bg-[#1d9bf0] text-white" : "bg-white/[0.05] text-slate-300"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {data && (
+          <span className={`text-xs font-semibold ${sample ? "text-amber-300" : "text-emerald-300"}`}>
+            {sample ? "Sample data" : "Market data"}
+          </span>
+        )}
+      </div>
+
+      <ul className="mt-5 min-h-[264px] divide-y divide-white/[0.07]">
+        {!data && <li className="py-10 text-center text-sm text-slate-400">Loading levels…</li>}
+        {rows.map((r) => (
+          <li key={r.label} className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className={`h-2.5 w-2.5 rounded-full ${r.dot}`} />
+              <div>
+                <div className="text-sm font-bold text-white">{r.label}</div>
+                <div className="text-xs text-slate-400">{r.note}</div>
+              </div>
+            </div>
+            <div className="text-xl font-bold tabular-nums text-white">{r.value.toFixed(2)}</div>
+          </li>
+        ))}
+      </ul>
+
+      <Link href={`/classic?ticker=${ticker}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-300">
+        See {ticker} on the chart <ArrowRight className="h-4 w-4" />
+      </Link>
+    </div>
+  );
+}
+
+export default function HomeLanding() {
+  const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
+  const [plans, setPlans] = useState<PlanConfig[]>(FALLBACK_PLANS);
+  const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/public/config", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => c?.plans?.length && setPlans(c.plans))
+      .catch(() => {});
+  }, []);
+
+  const handlePlanSelect = async (planId: string, price: number) => {
+    if (price === 0) {
+      window.location.href = "/classic";
+      return;
+    }
+    setCheckoutPlan(planId);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId, billing }),
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } finally {
+      setCheckoutPlan(null);
+    }
+  };
+
+  const products = [...INDICATOR_PRODUCTS].sort(
+    (a, b) => Number(a.statusLabel === COMING_SOON) - Number(b.statusLabel === COMING_SOON)
+  );
+
+  return (
+    <div className="min-h-screen bg-[#040508] text-[#dce3ee]">
+      <SiteNavbar subtitle="GEX + ORDERFLOW SUITE" />
+
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 lg:grid-cols-2 lg:py-20">
+          <div>
+            <h1 className="font-display text-4xl font-bold leading-tight text-white sm:text-5xl">
+              See where the market may slow down, before you trade.
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
+              GEXZORA turns option data into a few clear lines: a ceiling, a floor and a flip line.
+              Read them in your browser or add indicators to your trading platform.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/monitor" className={primaryBtn}>
+                Try the free demo <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href="#indicators" className={secondaryBtn}>
+                See indicators
+              </Link>
+            </div>
+            <p className="mt-4 text-sm text-slate-400">No sign-up and no card needed for the demo.</p>
+          </div>
+          <LevelCard />
+        </section>
+
+        <section className="border-t border-white/[0.07] py-16">
+          <div className="mx-auto max-w-6xl px-4">
+            <SectionHead title="How it works" text="Three steps. No options experience needed." />
+            <ol className="mt-8 grid gap-4 md:grid-cols-3">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className={card}>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1d9bf0] text-sm font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <h3 className="mt-4 text-base font-bold text-white">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="platform" className="scroll-mt-20 border-t border-white/[0.07] py-16">
+          <div className="mx-auto max-w-6xl px-4">
+            <SectionHead title="The web platform" text="Five pages, each answering one question. Nothing to install." />
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {PAGES.map((p) => (
+                <Link
+                  key={p.href}
+                  href={p.href}
+                  className={`${card} group transition hover:border-sky-400/50 ${p.start ? "border-sky-400/40" : ""}`}
+                >
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span>{p.brand}</span>
+                    {p.start && <span className="font-bold text-sky-300">Start here</span>}
+                  </div>
+                  <h3 className="mt-2 text-lg font-bold text-white">{p.name}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{p.text}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">
+                    Open <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="indicators" className="scroll-mt-20 border-t border-white/[0.07] py-16">
+          <div className="mx-auto max-w-6xl px-4">
+            <SectionHead title="Indicators for your trading platform" text="Use the same levels and order-flow tools inside ATAS, NinjaTrader 8 or TradingView." />
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((p) => {
+                const soon = p.statusLabel === COMING_SOON;
+                return (
+                  <article key={p.slug} className={`${card} flex flex-col`}>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-400">{p.platformLabel}</span>
+                      <span className={`rounded-full px-2.5 py-0.5 font-bold ${soon ? "bg-white/[0.06] text-slate-400" : "bg-emerald-500/15 text-emerald-300"}`}>
+                        {soon ? COMING_SOON : "Available"}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 text-base font-bold text-white">{p.name}</h3>
+                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-slate-400">{p.tagline}</p>
+                    {!soon && <p className="mt-3 text-sm font-semibold text-white">{p.pricingPlaceholder}</p>}
+                    <Link href={`/indicators/${p.category}/${p.slug}`} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">
+                      View details <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+            <Link href="/indicators" className={`${secondaryBtn} mt-8`}>
+              Browse all by platform
+            </Link>
+          </div>
+        </section>
+
+        <section id="pricing" className="scroll-mt-20 border-t border-white/[0.07] py-16">
+          <div className="mx-auto max-w-6xl px-4">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <SectionHead title="Web platform plans" text="Start free. Upgrade when you want faster data and more tools." />
+              <div className="flex rounded-xl border border-white/10 p-1 text-sm" role="group" aria-label="Billing period">
+                {(["monthly", "annual"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={billing === m}
+                    onClick={() => setBilling(m)}
+                    className={`rounded-lg px-4 py-2 font-semibold ${billing === m ? "bg-[#1d9bf0] text-white" : "text-slate-400"}`}
+                  >
+                    {m === "monthly" ? "Monthly" : "Yearly, save 20%"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-8 grid gap-4 lg:grid-cols-3">
+              {plans.map((plan) => {
+                const price =
+                  billing === "annual" ? Math.round(plan.priceMonthly * 0.8) : plan.priceMonthly;
+                const main = plan.id === "core";
+                return (
+                  <div key={plan.id} className={`${card} flex flex-col ${main ? "border-sky-400/50" : ""}`}>
+                    <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+                    <div className="mt-3 flex items-baseline gap-2">
+                      <span className="text-4xl font-bold tabular-nums text-white">${price}</span>
+                      <span className="text-sm text-slate-400">
+                        per month{billing === "annual" && price > 0 ? ", billed yearly" : ""}
+                      </span>
+                    </div>
+                    <ul className="mt-5 flex-1 space-y-2.5 border-t border-white/[0.07] pt-5 text-sm text-slate-300">
+                      {(PLAN_FEATURES[plan.id] ?? []).map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      disabled={checkoutPlan === plan.id}
+                      onClick={() => handlePlanSelect(plan.id, price)}
+                      className={`${main ? primaryBtn : secondaryBtn} mt-6 w-full`}
+                    >
+                      {checkoutPlan === plan.id
+                        ? "Opening…"
+                        : price === 0
+                        ? "Try the free demo"
+                        : `Choose ${plan.name}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-4 text-sm text-slate-400">Indicator prices are shown separately on each product page.</p>
+          </div>
+        </section>
+
+        <section id="faq" className="scroll-mt-20 border-t border-white/[0.07] py-16">
+          <div className="mx-auto max-w-3xl px-4">
+            <SectionHead title="Common questions" text="Short answers before you start." />
+            <div className="mt-8 space-y-3">
+              {FAQS.map((f) => (
+                <details key={f.q} className="group rounded-2xl border border-white/[0.09] bg-[#070a10]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold text-white">
+                    {f.q}
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" />
+                  </summary>
+                  <p className="border-t border-white/[0.07] px-5 py-4 text-sm leading-relaxed text-slate-400">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="border-t border-white/[0.07] py-16 text-center">
+          <div className="mx-auto max-w-2xl px-4">
+            <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">Look at today's levels</h2>
+            <p className="mt-2 text-base text-slate-400">It takes less than a minute, and it is free to try.</p>
+            <Link href="/monitor" className={`${primaryBtn} mt-6`}>
+              Try the free demo <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/[0.07] py-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-4">
+          <GexzoraBrand subtitle="GEX + ORDERFLOW SUITE" />
+          <div className="flex flex-wrap items-center gap-5 text-sm text-slate-400">
+            <SocialLinks />
+            <Link href="/docs" className="hover:text-white">Documentation</Link>
+            <Link href="/login" className="hover:text-white">Login</Link>
+            <Link href="/admin" className="hover:text-white">Admin Console</Link>
+          </div>
+        </div>
+        <p className="mt-5 px-4 text-center text-xs text-slate-500">
+          Informational analytics only, not financial advice.
+        </p>
+        <LegalLinks />
+      </footer>
+    </div>
+  );
+}

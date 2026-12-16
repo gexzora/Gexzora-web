@@ -18,20 +18,27 @@ import {
 } from "lucide-react";
 import type { GexTerminalPayload, PlanConfig } from "@/lib/types";
 import GexzoraBrand from "./GexzoraBrand";
+import LegalLinks from "@/components/LegalLinks";
 import SiteNavbar from "./SiteNavbar";
 import SocialLinks from "./SocialLinks";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import type { RadarTickerItem } from "./MultiTickerGrid";
 import {
   KineticWords,
-  RotatingPhrase,
   ScrollProgressBeam,
   SpotlightCard,
-  TypewriterPrint,
 } from "./MotionPrimitives";
 import HeroMotionPoster from "./HeroMotionPoster";
 import ShowcaseMotionStage from "./ShowcaseMotionStage";
 import AntigravityFieldCanvas from "./AntigravityFieldCanvas";
+import HeroTypewriter from "./HeroTypewriter";
+
+const HERO_PHRASES = [
+  "Institutional Orderflow.",
+  "Dealer Gamma Walls.",
+  "Live Hedging Velocity.",
+  "NT8 & ATAS Execution.",
+];
 
 interface PublicConfigResponse {
   dataMode: "AUTO" | "LIVE" | "DEMO";
@@ -49,7 +56,6 @@ export default function HomeLanding() {
   const [spxData, setSpxData] = useState<GexTerminalPayload | null>(null);
   const [radar, setRadar] = useState<RadarTickerItem[]>([]);
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
-  const [heroPrinted, setHeroPrinted] = useState(false);
   const [showSpecs, setShowSpecs] = useState(false);
   const heroRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress: heroScroll } = useScroll({
@@ -342,28 +348,7 @@ export default function HomeLanding() {
             </motion.div>
 
             <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-chrome sm:text-5xl lg:text-[50px]">
-              <span className="block min-h-[1.12em]">
-                <TypewriterPrint
-                  text="Gamma Levels &"
-                  startDelayMs={320}
-                  charMs={20}
-                  showCursor={!heroPrinted}
-                  onComplete={() => setHeroPrinted(true)}
-                />
-              </span>
-              <span className="block min-h-[1.16em] lg:whitespace-nowrap">
-                {heroPrinted && (
-                  <RotatingPhrase
-                    phrases={[
-                      "Institutional Orderflow.",
-                      "Dealer Gamma Walls.",
-                      "Live Hedging Velocity.",
-                      "NT8 & ATAS Execution.",
-                    ]}
-                    className="text-chrome-blue"
-                  />
-                )}
-              </span>
+              <HeroTypewriter title="Gamma Levels &" phrases={HERO_PHRASES} />
             </h1>
 
             <motion.p
@@ -434,6 +419,26 @@ export default function HomeLanding() {
               onSelectTicker={setHeroTicker}
             />
           </motion.div>
+        </div>
+      </section>
+
+      {/* How it works: three plain steps for first-time visitors */}
+      <section className="relative z-10 border-b border-white/[0.07] py-12">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 md:grid-cols-3">
+          {[
+            { title: "Open the free demo", text: "No sign-up and no card. Pick a symbol such as SPX or QQQ.", href: "/classic", link: "Open the demo" },
+            { title: "Read three lines", text: "Ceiling, floor and flip line show where price may slow down or speed up.", href: "/docs", link: "See how to read them" },
+            { title: "Follow the plain plan", text: "Gexzora Glimpz says in one sentence whether the day looks calm, fast or unclear.", href: "/monitor", link: "Open Glimpz" },
+          ].map((step, i) => (
+            <SpotlightCard key={step.title} delay={i * 0.06} className="p-6">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-sky-400">Step {i + 1}</div>
+              <h3 className="mt-3 font-display text-lg font-bold text-white">{step.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">{step.text}</p>
+              <Link href={step.href} className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-sky-300 hover:text-white">
+                {step.link} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </SpotlightCard>
+          ))}
         </div>
       </section>
 
@@ -1071,19 +1076,19 @@ export default function HomeLanding() {
                         ],
                       },
                       {
-                        category: "VP • MP • MBO",
-                        title: "NT8 Profiles & MBO",
+                        category: "VP • MP • ORDER FLOW",
+                        title: "GEXZORA Profile (NT8)",
                         monthly: 55,
-                        note: "Volume Profile, TPO & MBO Heatmap",
-                        badge: "PRO TOOLS",
+                        note: "Volume Profile, TPO & Order Flow",
+                        badge: "FLAGSHIP NT8",
                         featured: false,
-                        href: "/indicators/ninjatrader-8",
+                        href: "/indicators/ninjatrader-8/gexzora-profile",
                         ctaHref: "/billing?plan=core",
                         items: [
-                          "Session & Composite Volume Profile",
-                          "Market Profile (TPO) Letters & Tails",
-                          "Market By Order (MBO) Resting Depth",
-                          "Real-Time Liquidity Heatmap",
+                          "Volume Profile, Delta Profile & VWAP (2 SD)",
+                          "Market Profile (TPO), Initial Balance & Structure",
+                          "Naked POC, Prior Levels, Cross Alerts & HUD",
+                          "Range Profile (Alt+Drag) & Bar-by-Bar Replay",
                         ],
                       },
                       {
@@ -1352,6 +1357,7 @@ export default function HomeLanding() {
             </Link>
           </div>
         </div>
+        <LegalLinks />
       </footer>
     </div>
     </MotionConfig>

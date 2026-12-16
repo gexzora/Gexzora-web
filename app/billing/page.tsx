@@ -3,6 +3,7 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
 import GexzoraBrand from "@/components/GexzoraBrand";
 
@@ -41,7 +42,12 @@ function BillingContent() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#030407] p-4 text-[#dce3ee]">
-      <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#070a10] p-7 shadow-2xl">
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md rounded-2xl border border-white/15 bg-[#070a10] p-7 shadow-2xl"
+      >
         <div className="mb-5 flex flex-col items-center border-b border-white/10 pb-4 text-center">
           <Link href="/">
             <GexzoraBrand subtitle="SUBSCRIPTION CHECKOUT" />
@@ -99,7 +105,7 @@ function BillingContent() {
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

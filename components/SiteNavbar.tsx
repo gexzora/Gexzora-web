@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   ChevronDown,
@@ -124,51 +125,57 @@ export default function SiteNavbar({
               />
             </button>
 
-            {dropdownOpen && (
-              <div
-                role="menu"
-                aria-label="Indicators Marketplace Categories"
-                className="absolute left-0 top-full z-50 mt-2.5 w-72 rounded-xl border border-white/[0.1] bg-[#070b14]/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.7)] backdrop-blur-2xl"
-              >
-                <Link
-                  href="/indicators"
-                  role="menuitem"
-                  onClick={() => setDropdownOpen(false)}
-                  className="mb-1 flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/[0.07]"
+            <AnimatePresence>
+              {dropdownOpen && (
+                <motion.div
+                  role="menu"
+                  aria-label="Indicators Marketplace Categories"
+                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute left-0 top-full z-50 mt-2.5 w-72 origin-top-left rounded-xl border border-white/[0.1] bg-[#070b14]/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.7)] backdrop-blur-2xl"
                 >
-                  <span className="flex items-center gap-2">
-                    <Layers className="h-3.5 w-3.5 text-sky-400" />
-                    All Indicators Marketplace
-                  </span>
-                  <ArrowRight className="h-3 w-3 text-slate-400" />
-                </Link>
-                <div className="space-y-0.5">
-                  {INDICATOR_CATEGORIES.map((cat) => {
-                    const catActive = pathname.startsWith(`/indicators/${cat.slug}`);
-                    return (
-                      <Link
-                        key={cat.slug}
-                        href={`/indicators/${cat.slug}`}
-                        role="menuitem"
-                        onClick={() => setDropdownOpen(false)}
-                        className={`block rounded-lg px-3 py-2 transition ${
-                          catActive
-                            ? "bg-[#1d9bf0]/15 text-sky-300"
-                            : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
-                        }`}
-                      >
-                        <div className="font-sans text-xs font-semibold">
-                          {cat.name}
-                        </div>
-                        <div className="mt-0.5 font-sans text-[11px] text-slate-400">
-                          {cat.tagline}
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                  <Link
+                    href="/indicators"
+                    role="menuitem"
+                    onClick={() => setDropdownOpen(false)}
+                    className="mb-1 flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/[0.07]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Layers className="h-3.5 w-3.5 text-sky-400" />
+                      All Indicators Marketplace
+                    </span>
+                    <ArrowRight className="h-3 w-3 text-slate-400" />
+                  </Link>
+                  <div className="space-y-0.5">
+                    {INDICATOR_CATEGORIES.map((cat) => {
+                      const catActive = pathname.startsWith(`/indicators/${cat.slug}`);
+                      return (
+                        <Link
+                          key={cat.slug}
+                          href={`/indicators/${cat.slug}`}
+                          role="menuitem"
+                          onClick={() => setDropdownOpen(false)}
+                          className={`block rounded-lg px-3 py-2 transition ${
+                            catActive
+                              ? "bg-[#1d9bf0]/15 text-sky-300"
+                              : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
+                          }`}
+                        >
+                          <div className="font-sans text-xs font-semibold">
+                            {cat.name}
+                          </div>
+                          <div className="mt-0.5 font-sans text-[11px] text-slate-400">
+                            {cat.tagline}
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           <Link href="/#pricing" className={navLinkClass(isPricingActive)}>

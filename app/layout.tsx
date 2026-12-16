@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import GexzyWidget from "@/components/GexzyWidget";
+import PlatformTabBar from "@/components/PlatformTabBar";
+import FirstVisitTour from "@/components/FirstVisitTour";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,6 +25,12 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3050"),
+  openGraph: {
+    siteName: "GEXZORA",
+    type: "website",
+    images: ["/gexzora-logo.jpg"],
+  },
   title: "GEXZORA | Institutional Gamma Exposure & Options Terminal",
   description:
     "Real-time Gamma Exposure (GEX), Dealer Walls, Zero Gamma Flip, Intraday Hedging Flow, and Options Greeks Terminal.",
@@ -42,6 +50,8 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
           <GexzyWidget />
+          <PlatformTabBar />
+          <FirstVisitTour />
         </ThemeProvider>
       </body>
     </html>

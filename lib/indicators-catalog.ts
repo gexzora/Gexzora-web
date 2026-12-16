@@ -13,6 +13,19 @@ export interface IndicatorCategoryMeta {
   platformBadge: string;
 }
 
+export interface IndicatorFeatureGroupItem {
+  name: string;
+  detail: string;
+  optional?: boolean;
+}
+
+export interface IndicatorFeatureGroup {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  items: IndicatorFeatureGroupItem[];
+}
+
 export interface IndicatorProduct {
   slug: string;
   category: IndicatorCategorySlug;
@@ -23,15 +36,24 @@ export interface IndicatorProduct {
   statusLabel: string;
   pricingPlaceholder: string;
   subscriptionNote: string;
+  visualPreview?: "gexzora-profile";
+  highlights?: string[];
   screenshots: { title: string; caption: string }[];
   videoPlaceholder: { title: string; durationLabel: string; note: string };
   keyFeatures: string[];
+  featureGroups?: IndicatorFeatureGroup[];
+  panelMap?: { section: string; control: string }[];
+  themes?: string[];
+  hotkeys?: { keys: string; action: string }[];
+  dataNote?: string;
+  riskNotice?: string;
   technicalSpecs: { label: string; value: string }[];
   compatibility: string[];
   supportedMarkets: string[];
   installationSteps: string[];
   ctaLabel: string;
   ctaHref: string;
+  downloadFilename?: string;
 }
 
 export const INDICATOR_CATEGORIES: IndicatorCategoryMeta[] = [
@@ -73,7 +95,7 @@ export const INDICATOR_CATEGORIES: IndicatorCategoryMeta[] = [
   },
 ];
 
-export const INDICATOR_PRODUCTS: IndicatorProduct[] = [
+const RAW_PRODUCTS: IndicatorProduct[] = [
   {
     slug: "dealer-walls-overlay",
     category: "atas",
@@ -185,6 +207,296 @@ export const INDICATOR_PRODUCTS: IndicatorProduct[] = [
     ],
     ctaLabel: "Get Started",
     ctaHref: "/billing?plan=pro",
+  },
+  {
+    slug: "gexzora-profile",
+    category: "ninjatrader-8",
+    name: "GEXZORA Profile (NT8)",
+    platformLabel: "NinjaTrader 8",
+    tagline:
+      "Volume Profile, Market Profile (TPO) & Order Flow in one NT8 indicator — with floating panel, Range Profile & Session Replay.",
+    overview:
+      "See where the market did business and who is pushing. GEXZORA Profile combines Volume Profile, Delta Profile, Market Profile (TPO), VWAP, automated Naked POC / Value Area tracking, Range Profile analysis, and bar-by-bar Session Replay inside one clean NinjaTrader 8 indicator.",
+    statusLabel: "Live Release • NT8 NinjaScript Add-On",
+    pricingPlaceholder: "$55/mo • or $79/mo in NT8 Complete Suite",
+    subscriptionNote:
+      "Includes Gexzora_profile_NJ8.zip add-on, 1–2 NinjaTrader 8 Machine IDs, 5 built-in themes, and all updates.",
+    visualPreview: "gexzora-profile",
+    highlights: [
+      "Volume Profile",
+      "TPO Market Profile",
+      "Delta / CVD",
+      "Key Levels",
+      "Session Replay",
+    ],
+    screenshots: [
+      {
+        title: "Volume Profile, POC & Value Area",
+        caption:
+          "Session, daily, weekly, monthly, or custom-window Volume & Delta profiles with VAH, POC, VAL, and VWAP.",
+      },
+      {
+        title: "Floating Control Panel & Session Replay",
+        caption:
+          "Toggle visibility, TPO letters, Order Flow overlays, Range Profile (Alt+Drag), and bar-by-bar Session Replay without leaving the chart.",
+      },
+    ],
+    videoPlaceholder: {
+      title: "GEXZORA Profile — Quick-Start & Feature Walkthrough",
+      durationLabel: "NinjaTrader 8 Add-On",
+      note: "Import Gexzora_profile_NJ8.zip, press Ctrl + I to attach, and click the floating mini profile button to open the panel.",
+    },
+    keyFeatures: [
+      "Volume Profile, Delta Profile & Composite Profile by session, day, week, month, or custom time window",
+      "Market Profile (TPO) with letters/blocks, TPO POC, Value Area, Initial Balance (chart bar, 5, 15, or 30 min) & Profile Structure",
+      "Automated Naked POC, optional Naked VAH/VAL, Prior Levels, Overnight High/Low, Touch Counter & Cross Alerts",
+      "Toggleable Order Flow suite: CVD strip, adjustable Imbalance markers, POC migration & Mid-Spread trade filter",
+      "Drag-to-draw Range Profile (Alt + Drag), Long/Short Risk : Reward tool & PNG Chart Snapshot (Ctrl + Shift + G)",
+      "Built-in candle-by-candle Session Replay + optional POC, VAH & VAL Strategy Series for NinjaScript",
+    ],
+    featureGroups: [
+      {
+        eyebrow: "PROFILES",
+        title: "See where the market did business",
+        subtitle:
+          "Build profiles by session, day, week, month, or a custom time window.",
+        items: [
+          {
+            name: "Volume Profile",
+            detail:
+              "Volume at every price with Point of Control (POC) and Value Area (VAH / VAL). Adjustable ticks per row and width.",
+          },
+          {
+            name: "Delta Profile",
+            detail:
+              "Buy versus sell volume at each price, shown beside the volume profile.",
+          },
+          {
+            name: "Market Profile (TPO)",
+            detail:
+              "Letters or blocks per time period, TPO POC and Value Area, Initial Balance. Letter period: chart bar, 5, 15 or 30 minutes.",
+          },
+          {
+            name: "Composite Profile",
+            detail: "One combined profile across the loaded periods.",
+          },
+          {
+            name: "Daily session zones",
+            detail:
+              "Start the trading day in Chart, UTC, New York, Chicago, London, India, Tokyo or Sydney time. The panel shows the resulting chart time.",
+          },
+          {
+            name: "Merge and split",
+            detail:
+              "Right click a profile to merge it with the next one, or undo the merge.",
+          },
+          {
+            name: "Profile structure",
+            detail:
+              "Peaks and valleys, Poor High / Low, Failed Auction, single print and arbitrage zones, open and close markers.",
+          },
+          {
+            name: "VWAP",
+            detail: "VWAP with two standard deviation bands.",
+          },
+        ],
+      },
+      {
+        eyebrow: "LEVELS",
+        title: "The prices that matter, carried forward",
+        subtitle: "Reference levels are drawn and labelled automatically.",
+        items: [
+          {
+            name: "Summary HUD",
+            detail:
+              "Profile summary card with the current values and the change against the previous profile.",
+          },
+          {
+            name: "Naked POC",
+            detail:
+              "Past POCs that price has not revisited, with the date of origin.",
+          },
+          {
+            name: "Naked VAH / VAL",
+            detail: "The same tracking for untouched value area edges.",
+            optional: true,
+          },
+          {
+            name: "Prior levels",
+            detail: "Previous high, low, POC, value area and VWAP.",
+          },
+          {
+            name: "Touch counter",
+            detail:
+              "Shows how many times price has returned to prior POC, VAH or VAL.",
+          },
+          {
+            name: "Overnight high / low",
+            detail:
+              "Based on New York regular trading hours, which you can change.",
+          },
+          {
+            name: "Cross alerts",
+            detail:
+              "NinjaTrader alert when price crosses the previous POC, VAH or VAL.",
+            optional: true,
+          },
+          {
+            name: "Previous profile compare",
+            detail:
+              "The previous profile drawn in its own lane at real prices, with its POC as a reference line.",
+            optional: true,
+          },
+          {
+            name: "Extend lines",
+            detail: "Carry POC and value area lines to the right.",
+          },
+          {
+            name: "Strategy series",
+            detail:
+              "POC, VAH and VAL published as series for NinjaScript strategies.",
+            optional: true,
+          },
+        ],
+      },
+      {
+        eyebrow: "ORDER FLOW",
+        title: "Read who is pushing",
+        subtitle:
+          "Switch these on under ORDER FLOW in the panel. All are off by default.",
+        items: [
+          {
+            name: "CVD strip",
+            detail:
+              "Cumulative delta along the bottom of the chart, restarting with every profile.",
+          },
+          {
+            name: "Imbalance markers",
+            detail:
+              "Marks higher volume rows where buying or selling dominates. The minimum delta percentage is adjustable.",
+          },
+          {
+            name: "POC migration",
+            detail:
+              "A path joining each profile POC, to show whether value is moving up or down.",
+          },
+          {
+            name: "Mid spread trades",
+            detail: "Choose whether trades between bid and ask are included.",
+          },
+        ],
+      },
+      {
+        eyebrow: "TOOLS",
+        title: "Analyse, plan and practise",
+        subtitle:
+          "Built-in chart tools for rapid structure analysis and deliberate practice.",
+        items: [
+          {
+            name: "Range Profile",
+            detail:
+              "Press the draw button in RANGE PROFILE (or hold Alt) and mark a range on the chart for instant POC, VAH, VAL and stats. Resize, move, dim sessions, place right, or extend levels.",
+          },
+          {
+            name: "Risk : Reward tool",
+            detail:
+              "Click Long Position or Short Position, then click the chart. Set the target and stop to see the ratio.",
+          },
+          {
+            name: "Session Replay",
+            detail:
+              "Step forward or back one candle or one session, play automatically, change speed and reset. Profiles build candle by candle.",
+          },
+          {
+            name: "Chart snapshot",
+            detail:
+              "Press Ctrl + Shift + G to save a PNG to the screenshots folder inside your NinjaTrader 8 documents folder.",
+          },
+        ],
+      },
+    ],
+    panelMap: [
+      {
+        section: "VISIBILITY",
+        control: "Show or hide candles, profiles, price line, VWAP",
+      },
+      {
+        section: "PROFILE PERIOD / LAYOUT",
+        control: "Period type, custom times, width and gap",
+      },
+      {
+        section: "VOLUME / MARKET PROFILE",
+        control: "Row size, value area, TPO style and letters",
+      },
+      {
+        section: "LEVELS & HUD",
+        control: "HUD, naked POC, prior and overnight levels, alerts",
+      },
+      {
+        section: "DAILY SESSION",
+        control: "Time zone and day start hour",
+      },
+      {
+        section: "ORDER FLOW",
+        control: "CVD, imbalance, POC migration",
+      },
+      {
+        section: "TOOLS",
+        control: "Save / load settings, performance mode, brand tag",
+      },
+      {
+        section: "SESSION REPLAY",
+        control: "Practise mode controls",
+      },
+    ],
+    themes: ["Custom", "Gexzora-X", "Gexzora Blue", "Classic", "Silver"],
+    hotkeys: [
+      { keys: "Ctrl + I", action: "Open Indicators list and add Gexzora Profile" },
+      { keys: "Alt + Drag", action: "Draw a custom Range Profile on the chart" },
+      {
+        keys: "Ctrl + Shift + G",
+        action: "Save PNG snapshot to NT8 screenshots folder",
+      },
+    ],
+    dataNote:
+      "True buy / sell classification needs tick data. Enable Tick Replay in NinjaTrader 8 for historical delta. Without it, history is estimated from each bar (close against open), so delta, CVD and imbalance are approximations.",
+    riskNotice:
+      "This indicator is an analysis tool. It does not give trading signals or financial advice and does not guarantee any result. Trading futures and other leveraged products carries a substantial risk of loss. NinjaTrader is a trademark of its owner; Gexzora is not affiliated with or endorsed by NinjaTrader.",
+    technicalSpecs: [
+      { label: "Platform", value: "NinjaTrader 8 (8.1+)" },
+      { label: "Package", value: "Gexzora_profile_NJ8.zip (NinjaScript Add-On)" },
+      {
+        label: "Session Time Zones",
+        value: "Chart, UTC, NY, Chicago, London, India, Tokyo, Sydney",
+      },
+      {
+        label: "Themes",
+        value: "5 Presets + Full Custom Colors",
+      },
+      {
+        label: "Strategy Integration",
+        value: "Optional POC, VAH & VAL Series",
+      },
+    ],
+    compatibility: [
+      "NinjaTrader 8.1 or newer (Windows 64-bit)",
+      "Tick Replay recommended for exact historical delta / CVD / imbalance",
+      "Supports Minute, Tick, Volume, and Range charts",
+    ],
+    supportedMarkets: [
+      "CME Index Futures (ES, NQ, YM, RTY, MES, MNQ)",
+      "Commodities, Metals & Currencies (CL, GC, 6E)",
+      "Any instrument loaded in NinjaTrader 8",
+    ],
+    installationSteps: [
+      "Open NinjaTrader 8 Control Center, then go to Tools → Import → NinjaScript Add-On.",
+      "Select the Gexzora_profile_NJ8.zip file and confirm import.",
+      "Open a chart, press Ctrl + I, and add Gexzora Profile.",
+      "Click the floating mini profile button on the chart to open the control panel.",
+    ],
+    ctaLabel: "Get GEXZORA Profile",
+    ctaHref: "/downloads/Gexzora_profile_NJ8.zip",
+    downloadFilename: "Gexzora_profile_NJ8.zip",
   },
   {
     slug: "dealer-walls-nt8",
@@ -411,6 +723,22 @@ export const INDICATOR_PRODUCTS: IndicatorProduct[] = [
     ctaHref: "/billing?plan=pro",
   },
 ];
+
+export const COMING_SOON = "Coming soon";
+
+/** Unreleased entries keep their drafts above, but visitors never see placeholder text. */
+export const INDICATOR_PRODUCTS: IndicatorProduct[] = RAW_PRODUCTS.map((p) =>
+  p.statusLabel.startsWith("Catalog Template")
+    ? {
+        ...p,
+        statusLabel: COMING_SOON,
+        pricingPlaceholder: "Price announced at launch",
+        subscriptionNote: "This product is still being prepared.",
+        screenshots: [],
+        technicalSpecs: p.technicalSpecs.filter((spec) => !spec.value.startsWith("[")),
+      }
+    : p
+);
 
 export function getCategoryMeta(slug: string): IndicatorCategoryMeta | undefined {
   return INDICATOR_CATEGORIES.find((c) => c.slug === slug);

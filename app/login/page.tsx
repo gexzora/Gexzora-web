@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -185,13 +186,20 @@ export default function LoginPage() {
                   setError(null);
                   setConfirmPassword("");
                 }}
-                className={`rounded-lg py-2 font-bold ${
+                className={`relative rounded-lg py-2 font-bold transition-colors ${
                   mode === "login"
-                    ? "bg-[#1d9bf0]/20 text-sky-300"
+                    ? "text-sky-300"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                SIGN IN
+                {mode === "login" && (
+                  <motion.span
+                    layoutId="login-mode-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-lg bg-[#1d9bf0]/20"
+                  />
+                )}
+                <span className="relative z-10">SIGN IN</span>
               </button>
               <button
                 type="button"
@@ -203,35 +211,50 @@ export default function LoginPage() {
                   setConfirmPassword("");
                   setError(null);
                 }}
-                className={`rounded-lg py-2 font-bold ${
+                className={`relative rounded-lg py-2 font-bold transition-colors ${
                   mode === "register"
-                    ? "bg-[#1d9bf0]/20 text-sky-300"
+                    ? "text-sky-300"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                CREATE ACCOUNT
+                {mode === "register" && (
+                  <motion.span
+                    layoutId="login-mode-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-lg bg-[#1d9bf0]/20"
+                  />
+                )}
+                <span className="relative z-10">CREATE ACCOUNT</span>
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "register" && (
-                <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                    <input
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Alex Mercer"
-                      className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
-                    />
-                  </div>
-                </div>
-              )}
+              <AnimatePresence initial={false}>
+                {mode === "register" && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">
+                      Full Name
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Alex Mercer"
+                        className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-9 pr-3 text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div>
                 <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">

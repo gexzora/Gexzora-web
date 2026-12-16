@@ -60,7 +60,7 @@ export default function GexzoraBrand({
       <div className="flex h-7 w-7 items-center justify-center border border-[#222938] bg-[#06080d] shadow-[0_0_16px_rgba(29,155,240,0.12)]">
         <GexzoraMark className="h-5 w-5" />
       </div>
-      <div className="leading-none">
+      <div className={`leading-none ${compact ? "hidden sm:block" : ""}`}>
         <div className="font-display text-sm font-bold tracking-[0.26em] text-chrome">
           GEXZORA
         </div>

@@ -311,3 +311,24 @@ html.light .text-cyan-400 {
 .gz-font-mono svg text {
   font-variant-numeric: tabular-nums;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+button:not(:disabled),
+a[role="menuitem"] {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+@media (max-width: 1023px) {
+  body.has-tabbar {
+    padding-bottom: 56px;
+  }
+}

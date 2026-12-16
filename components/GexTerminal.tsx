@@ -53,6 +53,7 @@ import type { PlaybackSpeed } from "./PlaybackBar";
 import UnifiedGexCanvas from "./UnifiedGexCanvas";
 import GexControlSidebar, { type SidebarTabMode } from "./GexControlSidebar";
 import OfficialPageGuideModal from "./OfficialPageGuideModal";
+import DemoDataNotice from "./DemoDataNotice";
 import FloatingReplayBar from "./FloatingReplayBar";
 import { downloadLevelShareCard, playLevelChime } from "@/lib/level-share-card";
 import SplitWorkspace, {
@@ -1012,7 +1013,7 @@ export default function GexTerminal({
             <div className="hidden h-5 w-px bg-white/10 sm:block" />
 
             {/* Compact Mode Switcher Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="hidden min-w-0 items-center gap-1 overflow-x-auto lg:flex">
               {modeTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = !splitView && primaryTab === tab.id;
@@ -1074,7 +1075,7 @@ export default function GexTerminal({
                 className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold text-amber-300/90 transition hover:bg-amber-400/10 hover:text-amber-200"
               >
                 <Gauge className="h-3.5 w-3.5 text-amber-400" />
-                <span>Gexzora Glimpz</span>
+                <span><span className="hidden 2xl:inline">Gexzora </span>Glimpz</span>
               </Link>
             </div>
           </div>
@@ -1178,7 +1179,7 @@ export default function GexTerminal({
               }`}
             >
               <Play className="h-3 w-3 fill-current text-sky-400" />
-              <span>Replay</span>
+              <span className="hidden 2xl:inline">Replay</span>
             </button>
 
             <button
@@ -1217,7 +1218,7 @@ export default function GexTerminal({
               className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[10px] font-bold text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-40 sm:inline-flex"
             >
               <Share2 className="h-3 w-3 text-sky-400" />
-              <span>Share</span>
+              <span className="hidden 2xl:inline">Share</span>
             </button>
 
             <button
@@ -1226,7 +1227,7 @@ export default function GexTerminal({
               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 font-mono text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
             >
               <BookOpen className="h-3 w-3" />
-              <span className="hidden sm:inline">Guide</span>
+              <span className="hidden 2xl:inline">Guide</span>
             </button>
 
             <button
@@ -1235,7 +1236,7 @@ export default function GexTerminal({
               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 font-mono text-[10px] font-semibold text-sky-200 hover:bg-sky-500/20"
             >
               <SlidersHorizontal className="h-3 w-3" />
-              <span className="hidden md:inline">Tools</span>
+              <span className="hidden 2xl:inline">Tools</span>
               {alerts.length > 0 && (
                 <span className="rounded-full bg-amber-400 px-1 text-[9px] font-bold text-black">
                   {alerts.length}
@@ -1262,6 +1263,8 @@ export default function GexTerminal({
           </div>
         </div>
       </header>
+
+      <DemoDataNotice source={livePayload?.source} />
 
       {/* Collapsible Historical / EOD Snapshot Panel */}
       <AnimatePresence>

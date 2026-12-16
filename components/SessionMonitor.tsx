@@ -25,6 +25,7 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
+import DemoDataNotice from "./DemoDataNotice";
 import { ThemeToggleButton } from "./ThemeProvider";
 import { downloadLevelShareCard, playLevelChime } from "@/lib/level-share-card";
 import { PlaybookSection } from "./MonitorPlaybook";
@@ -337,12 +338,12 @@ export default function SessionMonitor() {
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#060910]/95 backdrop-blur-md">
         <div className="flex h-[52px] items-center justify-between gap-2 px-3">
           {/* Left: Brand + Unified Page Tabs */}
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5 lg:min-w-0 lg:shrink">
             <Link href="/" className="shrink-0">
               <GexzoraBrand compact />
             </Link>
             <div className="hidden h-5 w-px bg-white/10 sm:block" />
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="hidden min-w-0 items-center gap-1 overflow-x-auto lg:flex">
               {NAV_PAGES.map((p) => {
                 const Icon = p.icon;
                 const active = "active" in p && p.active;
@@ -454,7 +455,7 @@ export default function SessionMonitor() {
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className="hidden items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-300 hover:text-white sm:inline-flex"
+              className="hidden items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-300 hover:text-white lg:inline-flex"
               title="Toggle 1s live updates"
             >
               {autoRefresh ? (
@@ -485,7 +486,7 @@ export default function SessionMonitor() {
                   : "Enable audio chime when price touches key walls"
               }
               aria-label="Toggle level audio chime"
-              className={`hidden items-center rounded-lg border px-2 py-1.5 transition sm:inline-flex ${
+              className={`hidden items-center rounded-lg border px-2 py-1.5 transition lg:inline-flex ${
                 soundAlerts
                   ? "border-sky-400/60 bg-sky-500/20 text-sky-200"
                   : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
@@ -512,7 +513,7 @@ export default function SessionMonitor() {
                 }
               }}
               title="Download shareable PNG level card"
-              className="hidden items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-bold text-slate-200 hover:bg-white/[0.08] disabled:opacity-40 sm:inline-flex"
+              className="hidden items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 font-bold text-slate-200 hover:bg-white/[0.08] disabled:opacity-40 lg:inline-flex"
             >
               <Share2 className="h-3 w-3 text-sky-400" />
               <span>Share</span>
@@ -546,6 +547,8 @@ export default function SessionMonitor() {
           </div>
         </div>
       </header>
+
+      <DemoDataNotice source={payload?.source} />
 
       {/* Main Session Monitor Workspace */}
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-5">

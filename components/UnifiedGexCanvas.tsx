@@ -864,7 +864,7 @@ export default function UnifiedGexCanvas({
           </div>
 
           {marketLabel && (
-            <span className="rounded bg-slate-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">
+            <span className="hidden shrink-0 rounded bg-slate-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300 sm:inline">
               {marketLabel} · showing last session
             </span>
           )}

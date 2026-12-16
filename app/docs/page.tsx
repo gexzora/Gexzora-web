@@ -3,7 +3,13 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Layers, Monitor, Terminal } from "lucide-react";
 import SiteNavbar from "@/components/SiteNavbar";
 import GexzoraBrand from "@/components/GexzoraBrand";
+import LegalLinks from "@/components/LegalLinks";
 import SocialLinks from "@/components/SocialLinks";
+import {
+  KineticWords,
+  ScrollProgressBeam,
+  SpotlightCard,
+} from "@/components/MotionPrimitives";
 
 export default function DocumentationPage() {
   const sections = [
@@ -26,6 +32,7 @@ export default function DocumentationPage() {
       desc: "Desktop indicators, Pine Script overlays, and systematic strategies organized by trading platform.",
       links: [
         { label: "ATAS Indicators", href: "/indicators/atas" },
+        { label: "GEXZORA Profile (NT8)", href: "/indicators/ninjatrader-8/gexzora-profile" },
         { label: "NinjaTrader 8 Add-Ons", href: "/indicators/ninjatrader-8" },
         { label: "TradingView Pine Scripts", href: "/indicators/tradingview" },
         { label: "Strategies & Algorithms", href: "/indicators/strategies" },
@@ -44,6 +51,7 @@ export default function DocumentationPage() {
 
   return (
     <div className="relative min-h-screen bg-[#030407] text-[#dce3ee]">
+      <ScrollProgressBeam />
       <div className="pointer-events-none fixed inset-0 bg-obsidian-grid opacity-50" />
       <SiteNavbar subtitle="DOCUMENTATION" />
 
@@ -53,8 +61,12 @@ export default function DocumentationPage() {
             <BookOpen className="h-3.5 w-3.5" />
             GEXZORA DOCUMENTATION
           </div>
-          <h1 className="mt-4 font-display text-3xl font-bold text-chrome sm:text-5xl">
-            Platform & Indicator Guides
+          <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-5xl">
+            <KineticWords
+              immediate
+              className="text-chrome"
+              text="Platform & Indicator Guides"
+            />
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
             Reference documentation for the GEXZORA Web Platform, desktop indicator installation, and futures basis conversion.
@@ -62,12 +74,13 @@ export default function DocumentationPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {sections.map((sec) => {
+          {sections.map((sec, idx) => {
             const Icon = sec.icon;
             return (
-              <div
+              <SpotlightCard
                 key={sec.title}
-                className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#070a10] p-6"
+                delay={idx * 0.08}
+                className="flex flex-col justify-between p-6"
               >
                 <div>
                   <div className="flex items-center justify-between">
@@ -96,7 +109,7 @@ export default function DocumentationPage() {
                     </Link>
                   ))}
                 </div>
-              </div>
+              </SpotlightCard>
             );
           })}
         </div>
@@ -110,6 +123,7 @@ export default function DocumentationPage() {
             GEXZORA Trading Technology
           </span>
         </div>
+        <LegalLinks />
       </footer>
     </div>
   );
