@@ -48,14 +48,17 @@ export function SpotlightCard({
   return (
     <motion.div
       ref={divRef}
-      initial={{ opacity: 0, y: 22 }}
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -4 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{
+        y: -4,
+        transition: { type: "spring", stiffness: 320, damping: 24 },
+      }}
       onMouseMove={handleMove}
       onMouseLeave={() => setCoords((c) => ({ ...c, opacity: 0 }))}
-      className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090f]/90 backdrop-blur-xl transition-colors duration-300 hover:border-sky-500/35 ${className}`}
+      className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090f]/90 backdrop-blur-xl transition-colors duration-300 hover:border-sky-500/35 will-change-transform ${className}`}
     >
       {/* Dynamic cursor spotlight */}
       <div
@@ -89,7 +92,7 @@ export function KineticWords({
   const words = text.split(" ");
   return (
     <motion.span
-      className={`inline-flex flex-wrap gap-x-[0.26em] ${className}`}
+      className="inline-flex flex-wrap gap-x-[0.26em]"
       initial="hidden"
       {...(immediate
         ? { animate: "visible" }
@@ -101,7 +104,7 @@ export function KineticWords({
       {words.map((word, idx) => (
         <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom">
           <motion.span
-            className="inline-block will-change-transform"
+            className={`inline-block will-change-transform ${className}`}
             variants={{
               hidden: { y: "100%", opacity: 0 },
               visible: {

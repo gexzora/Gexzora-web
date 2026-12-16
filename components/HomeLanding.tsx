@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useScroll, useTransform } from "framer-motion";
 import {
   Activity,
   ArrowRight,
@@ -41,6 +41,8 @@ interface PublicConfigResponse {
 
 export default function HomeLanding() {
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
+  const [pricingProduct, setPricingProduct] = useState<"web" | "indicators">("web");
+  const [indicatorPlat, setIndicatorPlat] = useState<"atas" | "nt8" | "tv">("atas");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [publicCfg, setPublicCfg] = useState<PublicConfigResponse | null>(null);
   const [heroTicker, setHeroTicker] = useState<string>("SPX");
@@ -247,6 +249,7 @@ export default function HomeLanding() {
     liveRadarItems.length > 0 ? [...liveRadarItems, ...liveRadarItems] : [];
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-screen overflow-x-clip bg-[#030407] text-[#dce3ee]">
       <ScrollProgressBeam />
 
@@ -441,8 +444,8 @@ export default function HomeLanding() {
             <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-sky-400">
               Two Focused Products
             </div>
-            <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-              <KineticWords text="Everything You Need. Zero Clutter." />
+            <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+              <KineticWords text="Everything You Need. Zero Clutter." className="text-chrome" />
             </h2>
             <p className="mt-2 text-sm text-slate-400">
               Choose our browser-based GEX Platform, our native desktop Indicators, or combine both.
@@ -531,8 +534,8 @@ export default function HomeLanding() {
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-sky-400">
                 Interactive Platform Preview
               </div>
-              <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                <KineticWords text="Inspect Every Module Live" />
+              <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+                <KineticWords text="Inspect Every Module Live" className="text-chrome" />
               </h2>
             </div>
             <Link
@@ -555,8 +558,8 @@ export default function HomeLanding() {
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-400">
                 Indicator Marketplace
               </div>
-              <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                <KineticWords text="Built for Your Trading Platform" />
+              <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+                <KineticWords text="Built for Your Trading Platform" className="text-chrome" />
               </h2>
               <p className="mt-2 text-sm text-slate-400">
                 Browse modular indicators and automated strategies by platform — simple setup with clear documentation.
@@ -670,49 +673,91 @@ export default function HomeLanding() {
         </div>
       </section>
 
-      {/* SECTION 6: PRICING PLANS & FULL SPEC MATRIX */}
+      {/* SECTION 6: PRICING PLANS (SEPARATE WEB PLATFORM VS INDICATORS) */}
       <section id="pricing" className="relative z-10 border-b border-white/[0.07] py-20">
         <div className="mx-auto max-w-7xl px-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-sky-400">
-                Live Admin-Synced Tiers
+                Simple Product Pricing
               </div>
-              <h2 className="mt-2 font-display text-3xl font-bold text-chrome sm:text-4xl">
-                <KineticWords text="Transparent Plans & Full Spec Matrix" />
+              <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+                <KineticWords text="Plans Built for Every Trader" className="text-chrome" />
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                Start in Demo mode free, or unlock Z-Gamma, D-Pulse, Velocity-X, and the NT8 &amp; ATAS Orderflow Suite.
+                Choose between the GEXZORA Web Platform or standalone Indicator &amp; Strategy packages.
               </p>
             </div>
 
-            <div className="relative flex rounded-xl border border-white/10 bg-[#070a10] p-1 font-mono text-xs">
-              {(["monthly", "annual"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setBilling(mode)}
-                  className={`relative px-4 py-2 transition-colors ${
-                    billing === mode
-                      ? "font-bold text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {billing === mode && (
-                    <motion.div
-                      layoutId="billingTogglePill"
-                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                      className="absolute inset-0 rounded-lg border border-sky-500/40 bg-[#1d9bf0]/20"
-                    />
-                  )}
-                  <span className="relative z-10">
-                    {mode === "monthly" ? "MONTHLY" : "ANNUAL (-20%)"}
-                  </span>
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Product Category Switcher: Web Platform vs Indicators */}
+              <div className="relative flex rounded-xl border border-white/10 bg-[#070a10] p-1 font-mono text-xs">
+                {(
+                  [
+                    { id: "web", label: "GEXZORA WEB" },
+                    { id: "indicators", label: "INDICATORS & ALGOS" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPricingProduct(tab.id)}
+                    className={`relative px-4 py-2 transition-colors ${
+                      pricingProduct === tab.id
+                        ? "font-bold text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {pricingProduct === tab.id && (
+                      <motion.div
+                        layoutId="pricingProductPill"
+                        transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                        className="absolute inset-0 rounded-lg border border-emerald-500/40 bg-emerald-500/20"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative flex rounded-xl border border-white/10 bg-[#070a10] p-1 font-mono text-xs">
+                {(["monthly", "annual"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setBilling(mode)}
+                    className={`relative px-4 py-2 transition-colors ${
+                      billing === mode
+                        ? "font-bold text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {billing === mode && (
+                      <motion.div
+                        layoutId="billingTogglePill"
+                        transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                        className="absolute inset-0 rounded-lg border border-sky-500/40 bg-[#1d9bf0]/20"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {mode === "monthly" ? "MONTHLY" : "ANNUAL (-20%)"}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <AnimatePresence mode="wait">
+            {pricingProduct === "web" ? (
+              <motion.div
+                key="pricing-web"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {plans.map((plan, idx) => {
               const isPro = plan.id === "pro";
               const isCore = plan.id === "core";
@@ -898,6 +943,327 @@ export default function HomeLanding() {
               </table>
             </div>
           )}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="pricing-indicators"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-8 space-y-8"
+              >
+                {/* Separate Platform Tabs for Indicators (ATAS vs NinjaTrader 8 vs TradingView) */}
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#060910] p-3">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                    {(
+                      [
+                        { id: "atas", label: "ATAS", sub: "Native .dll" },
+                        { id: "nt8", label: "NinjaTrader 8", sub: "NinjaScript" },
+                        { id: "tv", label: "TradingView", sub: "Pine v5" },
+                      ] as const
+                    ).map((plat) => (
+                      <button
+                        key={plat.id}
+                        type="button"
+                        onClick={() => setIndicatorPlat(plat.id)}
+                        className={`relative flex items-center gap-2 rounded-xl px-4 py-2 transition-colors ${
+                          indicatorPlat === plat.id
+                            ? "font-bold text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {indicatorPlat === plat.id && (
+                          <motion.div
+                            layoutId="indicatorPlatPricingPill"
+                            transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                            className="absolute inset-0 rounded-xl border border-sky-400/50 bg-[#1d9bf0]/20"
+                          />
+                        )}
+                        <span className="relative z-10">{plat.label}</span>
+                        <span className="relative z-10 rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-slate-300">
+                          {plat.sub}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-400">
+                    <span className="rounded border border-sky-500/25 bg-sky-500/10 px-2 py-1 text-sky-300">
+                      Orderflow
+                    </span>
+                    <span className="rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-emerald-300">
+                      VP &amp; MP (TPO)
+                    </span>
+                    <span className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-amber-300">
+                      MBO &amp; Liquidity
+                    </span>
+                  </div>
+                </div>
+
+                {(() => {
+                  const catalogByPlat = {
+                    atas: [
+                      {
+                        category: "ORDERFLOW",
+                        title: "ATAS Orderflow",
+                        monthly: 29,
+                        note: "Footprint, Big Trades & CVD",
+                        badge: "STARTER",
+                        featured: false,
+                        href: "/indicators/atas",
+                        ctaHref: "/billing?plan=core",
+                        items: [
+                          "Orderflow Footprint & Imbalance",
+                          "Big Trades & Sweep Bubbles",
+                          "Cumulative Delta (CVD) + Divergence",
+                          "1 ATAS Machine License",
+                        ],
+                      },
+                      {
+                        category: "VP • MP • MBO",
+                        title: "ATAS Profiles & MBO",
+                        monthly: 49,
+                        note: "Volume Profile, Market Profile & MBO",
+                        badge: "PRO TOOLS",
+                        featured: false,
+                        href: "/indicators/atas",
+                        ctaHref: "/billing?plan=core",
+                        items: [
+                          "Volume Profile (POC, VAH/VAL, HVN/LVN)",
+                          "Market Profile (TPO) & Initial Balance",
+                          "Market By Order (MBO) Queue Depth",
+                          "Liquidity Heatmap & DOM Walls",
+                        ],
+                      },
+                      {
+                        category: "ALL MODULES",
+                        title: "ATAS Complete Suite",
+                        monthly: 69,
+                        note: "Orderflow + VP/MP + MBO Bundle",
+                        badge: "BEST VALUE",
+                        featured: true,
+                        href: "/indicators/atas",
+                        ctaHref: "/billing?plan=pro",
+                        items: [
+                          "Full Orderflow (Footprint, Big Trades, CVD)",
+                          "Full VP & Market Profile (TPO)",
+                          "Full MBO & Orderbook Heatmap",
+                          "2 ATAS Machine Licenses + Updates",
+                        ],
+                      },
+                    ],
+                    nt8: [
+                      {
+                        category: "ORDERFLOW",
+                        title: "NT8 Orderflow",
+                        monthly: 35,
+                        note: "NinjaTrader 8 Orderflow Suite",
+                        badge: "STARTER",
+                        featured: false,
+                        href: "/indicators/ninjatrader-8",
+                        ctaHref: "/billing?plan=core",
+                        items: [
+                          "NT8 Footprint & Stacked Imbalance",
+                          "Big Trades & Iceberg Print Alerts",
+                          "Cumulative Delta (CVD) & VWAP",
+                          "1 NT8 Machine ID",
+                        ],
+                      },
+                      {
+                        category: "VP • MP • MBO",
+                        title: "NT8 Profiles & MBO",
+                        monthly: 55,
+                        note: "Volume Profile, TPO & MBO Heatmap",
+                        badge: "PRO TOOLS",
+                        featured: false,
+                        href: "/indicators/ninjatrader-8",
+                        ctaHref: "/billing?plan=core",
+                        items: [
+                          "Session & Composite Volume Profile",
+                          "Market Profile (TPO) Letters & Tails",
+                          "Market By Order (MBO) Resting Depth",
+                          "Real-Time Liquidity Heatmap",
+                        ],
+                      },
+                      {
+                        category: "ALL MODULES",
+                        title: "NT8 Complete Suite",
+                        monthly: 79,
+                        note: "All NT8 Orderflow + VP/MP + MBO",
+                        badge: "BEST VALUE",
+                        featured: true,
+                        href: "/indicators/ninjatrader-8",
+                        ctaHref: "/billing?plan=pro",
+                        items: [
+                          "Full NT8 Orderflow (Footprint, Big Trades, CVD)",
+                          "Full Volume Profile & Market Profile (TPO)",
+                          "Full MBO & DOM Liquidity Heatmap",
+                          "2 NT8 Machine IDs + Priority Updates",
+                        ],
+                      },
+                    ],
+                    tv: [
+                      {
+                        category: "ORDERFLOW & VP",
+                        title: "TV Orderflow & VP",
+                        monthly: 19,
+                        note: "Pine Script v5 Session Tools",
+                        badge: "STARTER",
+                        featured: false,
+                        href: "/indicators/tradingview",
+                        ctaHref: "/billing?plan=core",
+                        items: [
+                          "Session Volume Profile (POC, VAH/VAL)",
+                          "Cumulative Delta & VWAP Bands",
+                          "Custom Alert Conditions",
+                          "Web, Desktop & Mobile Sync",
+                        ],
+                      },
+                      {
+                        category: "VP & MP (TPO)",
+                        title: "TV Profiles Complete",
+                        monthly: 29,
+                        note: "Volume Profile + Market Profile (TPO)",
+                        badge: "BEST VALUE",
+                        featured: true,
+                        href: "/indicators/tradingview",
+                        ctaHref: "/billing?plan=core",
+                        items: [
+                          "Volume Profile + Naked POCs",
+                          "Market Profile (TPO) & Initial Balance",
+                          "Multi-Session Anchored VWAP",
+                          "All TradingView Plans Supported",
+                        ],
+                      },
+                    ],
+                  }[indicatorPlat];
+
+                  return (
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={indicatorPlat}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className={`grid grid-cols-1 gap-6 ${
+                          catalogByPlat.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"
+                        }`}
+                      >
+                        {catalogByPlat.map((card, idx) => {
+                          const price =
+                            billing === "annual"
+                              ? Math.round(card.monthly * 0.8)
+                              : card.monthly;
+                          return (
+                            <SpotlightCard
+                              key={card.title}
+                              delay={idx * 0.05}
+                              className={`p-7 ${
+                                card.featured
+                                  ? "border-sky-400/45 shadow-[0_20px_60px_rgba(29,155,240,0.14)]"
+                                  : ""
+                              }`}
+                            >
+                              <div className="flex h-full flex-col justify-between">
+                                <div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-mono text-[10px] font-bold tracking-wider text-sky-400">
+                                      {card.category}
+                                    </span>
+                                    <span
+                                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                                        card.featured
+                                          ? "border-sky-400/50 bg-[#1d9bf0]/20 text-sky-300"
+                                          : "border-white/15 bg-white/[0.04] text-slate-300"
+                                      }`}
+                                    >
+                                      {card.badge}
+                                    </span>
+                                  </div>
+
+                                  <h3 className="mt-3 font-display text-xl font-bold text-white">
+                                    {card.title}
+                                  </h3>
+                                  <div className="mt-1 text-xs text-slate-400">
+                                    {card.note}
+                                  </div>
+
+                                  <div className="mt-5 flex items-baseline gap-1.5 font-mono tabular-nums">
+                                    <AnimatePresence mode="popLayout">
+                                      <motion.span
+                                        key={`${card.title}-${price}`}
+                                        initial={{ opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -8 }}
+                                        transition={{ duration: 0.18 }}
+                                        className="text-4xl font-bold text-chrome"
+                                      >
+                                        ${price}
+                                      </motion.span>
+                                    </AnimatePresence>
+                                    <span className="text-xs text-slate-500">
+                                      / month {billing === "annual" ? "(billed yearly)" : ""}
+                                    </span>
+                                  </div>
+
+                                  <ul className="mt-5 space-y-2.5 border-t border-white/[0.07] pt-5 text-xs text-slate-300">
+                                    {card.items.map((it) => (
+                                      <li key={it} className="flex items-start gap-2">
+                                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                        <span>{it}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+
+                                <div className="mt-7 space-y-2">
+                                  <Link
+                                    href={card.ctaHref}
+                                    className={`flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-mono text-xs font-bold transition ${
+                                      card.featured
+                                        ? "bg-gradient-to-r from-[#1d9bf0] to-blue-600 text-white shadow-[0_0_24px_rgba(29,155,240,0.3)] hover:brightness-110"
+                                        : "border border-white/15 bg-white/[0.04] text-white hover:bg-white/[0.08]"
+                                    }`}
+                                  >
+                                    <span>GET STARTED</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                  </Link>
+                                  <Link
+                                    href={card.href}
+                                    className="block w-full rounded-xl border border-white/10 bg-white/[0.02] py-2 text-center font-mono text-[11px] text-slate-400 hover:text-white"
+                                  >
+                                    View Specifications
+                                  </Link>
+                                </div>
+                              </div>
+                            </SpotlightCard>
+                          );
+                        })}
+                      </motion.div>
+                    </AnimatePresence>
+                  );
+                })()}
+
+                {/* Coming Soon Notice: GEX on Indicators & Automated Algos */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] px-5 py-3.5 font-mono text-xs">
+                  <div className="flex items-center gap-2.5 text-amber-200">
+                    <Sparkles className="h-4 w-4 shrink-0 text-amber-400" />
+                    <span>
+                      <strong>Coming Soon for Indicators:</strong> Native GEX Levels Add-On &amp; Automated Strategies / Algos (ATAS &amp; NinjaTrader 8).
+                    </span>
+                  </div>
+                  <Link
+                    href="/indicators/strategies"
+                    className="text-[11px] font-bold text-amber-300 hover:text-white"
+                  >
+                    Preview Algos Roadmap →
+                  </Link>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
@@ -908,8 +1274,8 @@ export default function HomeLanding() {
             <div className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-sky-400">
               Technical & Licensing FAQ
             </div>
-            <h2 className="mt-2 font-display text-3xl font-bold text-chrome">
-              <KineticWords text="Common Questions" />
+            <h2 className="mt-2 font-display text-3xl font-bold">
+              <KineticWords text="Common Questions" className="text-chrome" />
             </h2>
           </div>
 
@@ -988,5 +1354,6 @@ export default function HomeLanding() {
         </div>
       </footer>
     </div>
+    </MotionConfig>
   );
 }
