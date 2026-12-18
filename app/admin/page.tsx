@@ -11,6 +11,7 @@ import {
   Database,
   Download,
   KeyRound,
+  LifeBuoy,
   Plus,
   RefreshCw,
   Save,
@@ -36,7 +37,7 @@ import GexzoraBrand from "@/components/GexzoraBrand";
 type AdminTab = "api" | "tickers" | "features" | "users" | "logs";
 
 export default function AdminDashboardPage() {
-  const [secret, setSecret] = useState("admin123");
+  const [secret, setSecret] = useState("admin@123");
   const [authed, setAuthed] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -138,7 +139,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("gex_admin_secret") || "admin123";
+    const saved = sessionStorage.getItem("gex_admin_secret") || "admin@123";
     setSecret(saved);
     loadAll(saved);
   }, [loadAll]);
@@ -408,7 +409,7 @@ export default function AdminDashboardPage() {
               type="password"
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
-              placeholder="Passcode (default: admin123)"
+              placeholder="Passcode (default: admin@123)"
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 font-mono text-xs text-white focus:border-[#1d9bf0] focus:outline-none"
             />
             {authError && (
@@ -422,7 +423,7 @@ export default function AdminDashboardPage() {
             </button>
           </form>
           <p className="mt-3 text-center font-mono text-[10px] text-slate-500">
-            Default dev secret: <span className="text-slate-300">admin123</span>
+            Default dev secret: <span className="text-slate-300">admin@123</span>
           </p>
         </div>
       </div>
@@ -555,6 +556,13 @@ export default function AdminDashboardPage() {
                 </button>
               );
             })}
+            <Link
+              href="/admin/support"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left font-mono text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+            >
+              <LifeBuoy className="h-3.5 w-3.5 text-sky-400" />
+              SUPPORT TICKETS
+            </Link>
           </nav>
 
           <div className="mt-4 hidden space-y-1.5 rounded-xl border border-white/[0.06] bg-black/40 p-3 font-mono text-[10px] text-slate-400 md:block">

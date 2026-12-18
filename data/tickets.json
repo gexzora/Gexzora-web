@@ -1,0 +1,86 @@
+[
+  {
+    "id": "GX-A1B2C3",
+    "userId": "usr_101",
+    "email": "alex.trader@desk.io",
+    "name": "Alex Mercer",
+    "type": "INCIDENT",
+    "subject": "Z-Gamma shows Sample data all morning",
+    "description": "Since market open the Z-Gamma chart for SPX only shows Sample data and the levels look stale. I can't use it for my session.",
+    "page": "/classic",
+    "status": "IN_PROGRESS",
+    "priority": "URGENT",
+    "priorityBy": "AI",
+    "aiSummary": "Customer sees only sample data on Z-Gamma for SPX since market open.",
+    "messages": [
+      {
+        "id": "mC30",
+        "from": "CUSTOMER",
+        "text": "Since market open the Z-Gamma chart for SPX only shows Sample data and the levels look stale. I can't use it for my session.",
+        "at": "2026-12-18T14:05:00.000Z"
+      },
+      {
+        "id": "mC31",
+        "from": "SUPPORT",
+        "text": "Hi Alex, thanks for flagging this. We're checking the live feed now and will update you shortly.",
+        "at": "2026-12-18T14:20:00.000Z"
+      },
+      {
+        "id": "ebdc09ac",
+        "from": "SUPPORT",
+        "text": "Hi Alex, thanks for reaching out. When the live feed is unavailable, the Z-Gamma chart shows Sample data, and live data returns automatically once the feed is back. You can also check our Documentation page or click the Guide button on the platform page for more details. If this continues, the team is looking into it and will follow up with you.",
+        "at": "2026-12-18T21:17:07.246Z"
+      }
+    ],
+    "createdAt": "2026-12-18T14:05:00.000Z",
+    "updatedAt": "2026-12-18T21:17:07.246Z"
+  },
+  {
+    "id": "GX-D4E5F6",
+    "userId": "usr_102",
+    "email": "priya.options@quant.co",
+    "name": "Priya Nair",
+    "type": "QUESTION",
+    "subject": "What does the zero gamma line mean?",
+    "description": "Can you explain what the zero gamma line shows on the chart and how I should read it?",
+    "page": "/classic",
+    "status": "OPEN",
+    "priority": "LOW",
+    "priorityBy": "AI",
+    "aiSummary": "Customer asks how to read the zero gamma line.",
+    "messages": [
+      {
+        "id": "mF60",
+        "from": "CUSTOMER",
+        "text": "Can you explain what the zero gamma line shows on the chart and how I should read it?",
+        "at": "2026-12-18T16:30:00.000Z"
+      }
+    ],
+    "createdAt": "2026-12-18T16:30:00.000Z",
+    "updatedAt": "2026-12-18T16:30:00.000Z"
+  },
+  {
+    "id": "GX-789ABC",
+    "userId": "usr_101",
+    "email": "alex.trader@desk.io",
+    "name": "Alex Mercer",
+    "type": "BILLING",
+    "subject": "Charged twice for this month",
+    "description": "My card shows two charges for the Pro plan this month. Please check.",
+    "page": "/classic",
+    "status": "OPEN",
+    "priority": "HIGH",
+    "priorityBy": "RULES",
+    "aiSummary": "",
+    "messages": [
+      {
+        "id": "mBC0",
+        "from": "CUSTOMER",
+        "text": "My card shows two charges for the Pro plan this month. Please check.",
+        "at": "2026-12-19T08:10:00.000Z"
+      }
+    ],
+    "createdAt": "2026-12-19T08:10:00.000Z",
+    "updatedAt": "2026-12-19T08:10:00.000Z"
+  }
+]

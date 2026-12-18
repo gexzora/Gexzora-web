@@ -25,6 +25,9 @@ import {
 import type { GexCategory, GexTerminalPayload, TickerConfig } from "@/lib/types";
 import { formatCompactNumber } from "./StrikeProfileChart";
 import GexzoraBrand from "./GexzoraBrand";
+import GlimpzBackButton from "./GlimpzBackButton";
+import GlimpzAiExplain from "./GlimpzAiExplain";
+import GlimpzSplitButton from "./GlimpzSplitButton";
 import DemoDataNotice from "./DemoDataNotice";
 import { ThemeToggleButton } from "./ThemeProvider";
 import { downloadLevelShareCard, playLevelChime } from "@/lib/level-share-card";
@@ -418,20 +421,24 @@ export default function SessionMonitor() {
 
       {/* Unified GEXZORA Terminal Navigation Header */}
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#060910]/95 backdrop-blur-md">
-        <div className="flex h-[52px] items-center justify-between gap-2 px-3">
+        <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-3 py-1.5">
           {/* Left: Brand + Unified Page Tabs */}
           <div className="flex shrink-0 items-center gap-2.5 lg:min-w-0 lg:shrink">
             <Link href="/" className="shrink-0">
               <GexzoraBrand compact />
             </Link>
             <div className="hidden h-5 w-px bg-white/10 sm:block" />
+            <GlimpzBackButton />
             <div className="hidden min-w-0 items-center gap-1 overflow-x-auto lg:flex">
               {NAV_PAGES.map((p) => {
                 const Icon = p.icon;
                 const active = "active" in p && p.active;
                 return (
+                  <React.Fragment key={p.href}>
+                  {"active" in p && p.active && (
+                    <GlimpzSplitButton ticker={ticker} />
+                  )}
                   <Link
-                    key={p.href}
                     href={p.href}
                     className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold transition ${
                       active
@@ -446,6 +453,7 @@ export default function SessionMonitor() {
                     />
                     <span>{p.title}</span>
                   </Link>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -611,21 +619,6 @@ export default function SessionMonitor() {
             </button>
 
             <ThemeToggleButton />
-
-            <Link
-              href="/indicators"
-              className="hidden rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-slate-300 hover:text-white xl:inline-block"
-            >
-              NT8 &amp; ATAS
-            </Link>
-
-            <Link
-              href="/admin"
-              className="hidden items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 font-semibold text-white hover:bg-white/[0.1] lg:inline-flex"
-            >
-              <Settings className="h-3 w-3 text-sky-400" />
-              <span>Admin</span>
-            </Link>
           </div>
         </div>
       </header>
@@ -660,6 +653,15 @@ export default function SessionMonitor() {
             )}
           </div>
         </div>
+
+        {model && (
+          <GlimpzAiExplain
+            model={model}
+            ticker={symbol}
+            expiry={category === "zero" ? "0DTE" : category === "one" ? "1DTE" : "Full Chain"}
+            demo={!feedLive}
+          />
+        )}
 
         {payload && (
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">

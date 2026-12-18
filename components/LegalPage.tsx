@@ -6,10 +6,12 @@ export default function LegalPage({
   title,
   sections,
   draft = true,
+  children,
 }: {
   title: string;
   sections: { heading: string; body: string }[];
   draft?: boolean;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="min-h-screen bg-[#040508]">
@@ -27,6 +29,7 @@ export default function LegalPage({
             <p className="mt-2 text-sm leading-relaxed text-slate-300">{s.body}</p>
           </section>
         ))}
+        {children}
       </main>
       <footer className="border-t border-white/[0.07] pb-8">
         <LegalLinks />

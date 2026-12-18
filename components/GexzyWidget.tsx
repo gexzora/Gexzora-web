@@ -490,13 +490,8 @@ export default function GexzyWidget() {
   const thinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number>(0);
 
-  const hiddenOnRoute =
-    pathname.startsWith("/classic") ||
-    pathname.startsWith("/state") ||
-    pathname.startsWith("/orderflow") ||
-    pathname.startsWith("/radar") ||
-    pathname.startsWith("/terminal") ||
-    pathname.startsWith("/admin");
+  // Gexzy is the visitor guide: shown on the home page only
+  const hiddenOnRoute = pathname !== "/";
 
   useEffect(() => {
     loadTransparentPerch();
@@ -524,12 +519,53 @@ export default function GexzyWidget() {
 
   const isBusy = isThinking || streamingMsg !== null;
 
+  const streamReply = (
+    replyId: string,
+    text: string,
+    links?: ChatLink[],
+    charMs = 14
+  ) => {
+    setIsThinking(false);
+    const startTime = performance.now();
+    setStreamingMsg({ id: replyId, fullText: text, shownText: "", links });
+
+    const step = (now: number) => {
+      const count = Math.min(text.length, Math.floor((now - startTime) / charMs) + 1);
+      if (count >= text.length) {
+        setStreamingMsg(null);
+        setMessages((prev) => [
+          ...prev,
+          { id: replyId, sender: "gexzy", text, links },
+        ]);
+        return;
+      }
+      setStreamingMsg({
+        id: replyId,
+        fullText: text,
+        shownText: text.slice(0, count),
+        links,
+      });
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+  };
+
   const askQuestion = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
 
+    // Built-in answer: used for its links, and as the fallback if AI is unavailable.
     const reply = getGexzyReply(trimmed);
     const replyId = `g-${Date.now()}`;
+
+    // Recent conversation for the AI (skip the welcome message)
+    const history = messages
+      .filter((m) => m.id !== "welcome")
+      .slice(-6)
+      .map((m) => ({
+        role: m.sender === "user" ? "user" : "model",
+        text: m.text,
+      }));
 
     setMessages((prev) => [
       ...prev,
@@ -538,46 +574,31 @@ export default function GexzyWidget() {
     setInput("");
     setIsThinking(true);
 
-    thinkTimerRef.current = setTimeout(() => {
-      setIsThinking(false);
-      const startTime = performance.now();
-      const charMs = 14;
-      setStreamingMsg({
-        id: replyId,
-        fullText: reply.text,
-        shownText: "",
-        links: reply.links,
-      });
-
-      const step = (now: number) => {
-        const count = Math.min(
-          reply.text.length,
-          Math.floor((now - startTime) / charMs) + 1
-        );
-        if (count >= reply.text.length) {
-          setStreamingMsg(null);
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: replyId,
-              sender: "gexzy",
-              text: reply.text,
-              links: reply.links,
-            },
-          ]);
+    (async () => {
+      try {
+        const res = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "gexzy",
+            messages: [...history, { role: "user", text: trimmed }],
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && typeof data.text === "string" && data.text) {
+          streamReply(replyId, data.text, reply.links, 4);
           return;
         }
-        setStreamingMsg({
-          id: replyId,
-          fullText: reply.text,
-          shownText: reply.text.slice(0, count),
-          links: reply.links,
-        });
-        rafRef.current = requestAnimationFrame(step);
-      };
-
-      rafRef.current = requestAnimationFrame(step);
-    }, 260);
+        if (res.status === 429 && data.message) {
+          streamReply(replyId, data.message, reply.links);
+          return;
+        }
+        console.warn("[gexzy-ai] using built-in answer:", res.status, data);
+      } catch (err) {
+        console.warn("[gexzy-ai] request failed, using built-in answer:", err);
+      }
+      streamReply(replyId, reply.text, reply.links);
+    })();
   };
 
   const resetChat = () => {

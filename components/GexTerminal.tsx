@@ -42,6 +42,7 @@ import type {
   TickerConfig,
 } from "@/lib/types";
 import GexzoraBrand from "./GexzoraBrand";
+import GlimpzNavLink from "./GlimpzNavLink";
 import CommandPalette from "./CommandPalette";
 import StrikeProfileChart, {
   formatCompactNumber,
@@ -1042,6 +1043,7 @@ export default function GexTerminal({
             </Link>
 
             <div className="hidden h-5 w-px bg-white/10 sm:block" />
+            <GlimpzNavLink />
 
             {/* Compact Mode Switcher Tabs */}
             <div className="hidden min-w-0 items-center gap-1 overflow-x-auto lg:flex">

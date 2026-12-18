@@ -38,6 +38,7 @@ export default function SiteNavbar({
   const isIndicatorsActive = pathname.startsWith("/indicators");
   const isPricingActive = pathname.startsWith("/billing");
   const isDocsActive = pathname.startsWith("/docs");
+  const isSupportActive = pathname.startsWith("/support");
   const isLoginActive = pathname.startsWith("/login");
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function SiteNavbar({
         {/* Primary Desktop Navigation: Platform, Indicators (Dropdown), Pricing, Documentation, Login */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden items-center gap-7 font-mono text-[11px] tracking-wider md:flex"
+          className="hidden min-w-0 items-center gap-3 font-mono text-[10px] tracking-normal md:flex lg:gap-5 lg:text-[11px] lg:tracking-wider xl:gap-7"
         >
           <Link href="/classic" className={navLinkClass(isPlatformActive)}>
             PLATFORM
@@ -186,16 +187,20 @@ export default function SiteNavbar({
             DOCUMENTATION
           </Link>
 
+          <Link href="/support" className={navLinkClass(isSupportActive)}>
+            SUPPORT
+          </Link>
+
           <Link href="/login" className={navLinkClass(isLoginActive)}>
             LOGIN
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 font-mono text-xs">
+        <div className="flex shrink-0 items-center gap-2 font-mono text-xs">
           <ThemeToggleButton />
           <Link
             href="/classic"
-            className="group hidden items-center gap-1.5 rounded-lg border border-sky-400/50 bg-gradient-to-r from-[#1d9bf0] to-blue-600 px-4 py-1.5 font-bold text-white shadow-[0_0_24px_rgba(29,155,240,0.35)] transition hover:brightness-110 sm:inline-flex"
+            className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-400/50 bg-gradient-to-r from-[#1d9bf0] to-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-[0_0_24px_rgba(29,155,240,0.35)] transition hover:brightness-110 sm:px-3 sm:text-sm lg:px-4 lg:text-base"
           >
             <span>OPEN TERMINAL</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -288,6 +293,16 @@ export default function SiteNavbar({
               }`}
             >
               DOCUMENTATION
+            </Link>
+
+            <Link
+              href="/support"
+              onClick={() => setMobileOpen(false)}
+              className={`block rounded-lg px-3 py-2 ${
+                isSupportActive ? "bg-white/[0.06] text-white" : "text-slate-300"
+              }`}
+            >
+              SUPPORT
             </Link>
 
             <Link
