@@ -52,7 +52,7 @@ export function PlaybookSection({ playbook }: { playbook: Playbook }) {
         title="Playbook"
         right={
           <span className="font-mono text-[10px] text-slate-500">
-            read after the panels
+            general rules, not a forecast
           </span>
         }
       >
@@ -69,11 +69,11 @@ export function PlaybookSection({ playbook }: { playbook: Playbook }) {
           ))}
           <div className="grid grid-cols-[88px_1fr] items-center gap-3 py-2.5">
             <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-              Sizing
+              Clarity
             </dt>
             <dd>
               <span
-                className={`inline-flex rounded-lg border px-3 py-1 text-[14px] font-bold ${SIZING_STYLE[playbook.sizingTone]}`}
+                className={`inline-flex rounded-lg border px-3 py-1 text-[13px] font-bold ${SIZING_STYLE[playbook.sizingTone]}`}
               >
                 {playbook.sizing}
               </span>
@@ -81,8 +81,9 @@ export function PlaybookSection({ playbook }: { playbook: Playbook }) {
           </div>
         </dl>
         <p className="mt-auto border-t border-white/[0.07] pt-3 text-xs text-slate-500">
-          Sizing is a cap on your own setups, not permission to enter. Context
-          only — entries come from your orderflow, never from this tool.
+          Levels and distances are calculated from live numbers. The Bias, Favor
+          and Avoid lines are general rules of thumb for each regime. Entries
+          come from your own orderflow.
         </p>
       </PanelCard>
 

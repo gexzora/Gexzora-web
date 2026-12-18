@@ -2,10 +2,21 @@ import type { GexTerminalPayload, StrikeData } from "./types";
 
 export type RegimeState = "POSITIVE" | "NEGATIVE" | "NEUTRAL";
 export type Conviction = "HIGH" | "MEDIUM" | "LOW";
-export type FlowSignal = "PIN" | "ABOVE" | "BELOW" | "QUIET";
+export type FlowSignal = "PIN" | "ABOVE" | "BELOW" | "DRAIN" | "QUIET";
+
+/** Every number the page uses to label a reading, shown to the user in "How this is calculated". */
+export const RULES = {
+  neutralPct: 0.001,
+  mediumPct: 0.0015,
+  highPct: 0.004,
+  wallRangePct: 0.03,
+  maxWalls: 8,
+} as const;
 export type ScenarioId = "positive" | "negative" | "neutral" | "breakout";
 
 export interface MonitorRegime {
+  /** distance from the flip line as a fraction of price (always >= 0) */
+  deltaPct: number;
   state: RegimeState;
   conviction: Conviction;
   spot: number;
@@ -37,6 +48,9 @@ export interface MonitorFlow {
 }
 
 export interface MonitorModel {
+  /** which gamma column the walls were ranked by */
+  wallBasis: "volume" | "open interest";
+  strikeCount: number;
   regime: MonitorRegime;
   walls: WallRow[];
   flow: MonitorFlow;
@@ -65,7 +79,7 @@ function strikeStep(strikes: StrikeData[]): number {
 export function buildMonitorModel(
   payload: GexTerminalPayload,
   conv: (p: number) => number,
-  maxWalls = 8
+  maxWalls: number = RULES.maxWalls
 ): MonitorModel {
   const spot = conv(payload.spot);
   const zeroGamma = conv(payload.majors.zeroGamma);
@@ -73,11 +87,12 @@ export function buildMonitorModel(
   const pct = spot > 0 ? Math.abs(delta) / spot : 0;
 
   const state: RegimeState =
-    pct < 0.001 ? "NEUTRAL" : delta > 0 ? "POSITIVE" : "NEGATIVE";
+    pct < RULES.neutralPct ? "NEUTRAL" : delta > 0 ? "POSITIVE" : "NEGATIVE";
   const conviction: Conviction =
-    pct >= 0.004 ? "HIGH" : pct >= 0.0015 ? "MEDIUM" : "LOW";
+    pct >= RULES.highPct ? "HIGH" : pct >= RULES.mediumPct ? "MEDIUM" : "LOW";
 
   const regime: MonitorRegime = {
+    deltaPct: pct,
     state,
     conviction,
     spot,
@@ -90,7 +105,7 @@ export function buildMonitorModel(
   const useOi = !payload.strikes.some((s) => Math.abs(s.netGexVol) >= 0.01);
   const val = (s: StrikeData) => (useOi ? s.netGexOi : s.netGexVol);
   const near = payload.strikes.filter(
-    (s) => Math.abs(s.strike - payload.spot) <= payload.spot * 0.03
+    (s) => Math.abs(s.strike - payload.spot) <= payload.spot * RULES.wallRangePct
   );
   const pool = near.length >= 4 ? near : payload.strikes;
   const top = [...pool]
@@ -127,33 +142,41 @@ export function buildMonitorModel(
     magnitude: Math.abs(v) / maxFlow,
   }));
 
-  const step = strikeStep(payload.strikes) * Math.abs(conv(1) - conv(0) || 1);
-  const totalW = valid.reduce((a, [, [, v]]) => a + Math.abs(v), 0);
+  const rawStep = strikeStep(payload.strikes);
+  // Each lookback gives the strike with the biggest change in net gamma, signed.
+  const rising = valid.filter((r) => r[1][1] > 0);
+  const falling = valid.filter((r) => r[1][1] < 0);
+  const sumAbs = (list: typeof valid) =>
+    list.reduce((a, r) => a + Math.abs(r[1][1]), 0);
+  const avgStrike = (list: typeof valid) =>
+    list.reduce((a, r) => a + r[1][0] * Math.abs(r[1][1]), 0) / sumAbs(list);
+  const risingW = sumAbs(rising);
+  const fallingW = sumAbs(falling);
+
   let signal: FlowSignal = "QUIET";
   let focusStrike: number | null = null;
-  let headline = "No meaningful fresh gamma yet — flow is quiet.";
+  let headline = "No meaningful change in gamma over the last 30 minutes.";
 
-  if (valid.length && totalW > 0) {
-    const wAvg =
-      valid.reduce((a, [, [k, v]]) => a + conv(k) * Math.abs(v), 0) / totalW;
-    focusStrike = Math.round(wAvg / step) * step;
-    const off = wAvg - spot;
-    if (Math.abs(off) <= Math.max(step * 1.25, spot * 0.0008)) {
+  if (risingW > 0 && risingW >= fallingW) {
+    const rawAvg = avgStrike(rising);
+    focusStrike = conv(Math.round(rawAvg / rawStep) * rawStep);
+    const off = conv(rawAvg) - spot;
+    const convStep = rawStep * Math.abs(conv(1) - conv(0) || 1);
+    if (Math.abs(off) <= Math.max(convStep * 1.25, spot * 0.0008)) {
       signal = "PIN";
-      headline = `Fresh gamma concentrating AT spot — price tacks to ${fmtLevel(
-        focusStrike
-      )}.`;
+      headline = `Gamma is rising right at price — price tends to get pulled toward ${fmtLevel(focusStrike)}.`;
     } else if (off > 0) {
       signal = "ABOVE";
-      headline = `Fresh gamma building ABOVE spot near ${fmtLevel(
-        focusStrike
-      )} — don't short the wall.`;
+      headline = `Gamma is rising above price near ${fmtLevel(focusStrike)} — a stronger ceiling or magnet is forming there.`;
     } else {
       signal = "BELOW";
-      headline = `Fresh gamma building BELOW spot near ${fmtLevel(
-        focusStrike
-      )} — don't chase longs into it.`;
+      headline = `Gamma is rising below price near ${fmtLevel(focusStrike)} — a stronger floor is forming there.`;
     }
+  } else if (fallingW > 0) {
+    const rawAvg = avgStrike(falling);
+    focusStrike = conv(Math.round(rawAvg / rawStep) * rawStep);
+    signal = "DRAIN";
+    headline = `Gamma is falling near ${fmtLevel(focusStrike)} — that level is weakening, so price may move through it more easily.`;
   }
 
   const scenario: ScenarioId =
@@ -166,6 +189,8 @@ export function buildMonitorModel(
       : "neutral";
 
   return {
+    wallBasis: useOi ? "open interest" : "volume",
+    strikeCount: payload.strikes.length,
     regime,
     walls,
     flow: { signal, focusStrike, headline, rows },
@@ -211,7 +236,7 @@ export function buildPlainSummary(m: MonitorModel): PlainSummary {
   ];
   if (ceil)
     points.push(
-      `Nearest level above: ${fmtLevel(ceil.strike)} (${fmtLevel(
+      `Nearest strong level above: ${fmtLevel(ceil.strike)} (${fmtLevel(
         ceil.strike - spot
       )} points up) — ${
         ceil.net > 0
@@ -221,7 +246,7 @@ export function buildPlainSummary(m: MonitorModel): PlainSummary {
     );
   if (floor)
     points.push(
-      `Nearest level below: ${fmtLevel(floor.strike)} (${fmtLevel(
+      `Nearest strong level below: ${fmtLevel(floor.strike)} (${fmtLevel(
         spot - floor.strike
       )} points down) — ${
         floor.net > 0
@@ -257,8 +282,9 @@ export function buildPlainSummary(m: MonitorModel): PlainSummary {
 
 export const FLOW_MEANING: Record<FlowSignal, string> = {
   PIN: "Price is being pulled toward one level, like a magnet.",
-  ABOVE: "New interest is forming above price — it can act as a target.",
-  BELOW: "New interest is forming below price — it can act as a barrier.",
+  ABOVE: "A level above price is getting stronger. It can act as a target or a ceiling.",
+  BELOW: "A level below price is getting stronger. It can act as a floor.",
+  DRAIN: "Levels near this price are losing strength.",
   QUIET: "Nothing much is changing right now.",
 };
 
@@ -284,31 +310,28 @@ export interface Playbook {
 
 const PLAYBOOK_ROWS: Record<
   RegimeState,
-  { bias: string; favor: string; avoid: string; targets: string }
+  { bias: string; favor: string; avoid: string }
 > = {
   POSITIVE: {
     bias: "Mean-reverting / range-bound.",
     favor: "Fades only at the strongest walls; scalps toward the nearest magnet.",
     avoid: "Chasing breakouts; fading mid-structure.",
-    targets: "Exit into the next strong wall (1:1–1:2).",
   },
   NEGATIVE: {
     bias: "Trending / directional.",
     favor: "Continuation with the trend; pullback entries via orderflow.",
     avoid: "Counter-trend fades / mean-reversion.",
-    targets: "Partial 1:2, trail to the next strong wall.",
   },
   NEUTRAL: {
     bias: "No regime edge — wait.",
     favor: "Standing aside until spot leaves the zero-gamma zone.",
     avoid: "Initiating on a GEX thesis — there isn't one.",
-    targets: "n/a — no GEX-driven trade.",
   },
 };
 
 export function buildPlaybook(
   m: MonitorModel,
-  opts: { feedLive: boolean }
+  opts: { feedLive: boolean; marketOpen?: boolean }
 ): Playbook {
   const { regime, walls, flow } = m;
   const row = PLAYBOOK_ROWS[regime.state];
@@ -321,14 +344,26 @@ export function buildPlaybook(
       : regime.conviction === "MEDIUM"
       ? "moderate"
       : "low";
+  const away = `${fmtLevel(Math.abs(regime.delta))} pts (${(regime.deltaPct * 100).toFixed(2)}%) from the flip line`;
   const sizing =
     sizingTone === "flat"
-      ? "Flat / 50% max"
+      ? "None — price is on the flip line"
       : sizingTone === "full"
-      ? "Full size."
+      ? `Clear — ${away}`
       : sizingTone === "moderate"
-      ? "~70% (moderate conviction)."
-      : "50% or flat (low conviction).";
+      ? `Moderate — ${away}`
+      : `Weak — only ${away}`;
+
+  const wallsAbove = walls.filter((w) => w.strike > regime.spot).sort((a, b) => a.strike - b.strike);
+  const wallsBelow = walls.filter((w) => w.strike < regime.spot).sort((a, b) => b.strike - a.strike);
+  const up = wallsAbove[0] ? fmtLevel(wallsAbove[0].strike) : "none in range";
+  const down = wallsBelow[0] ? fmtLevel(wallsBelow[0].strike) : "none in range";
+  const targets =
+    regime.state === "POSITIVE"
+      ? `Nearest strong levels: ${up} above, ${down} below. Calm markets often move between them.`
+      : regime.state === "NEGATIVE"
+      ? `Levels price may run toward: ${up} above, ${down} below. Fast markets can move past them.`
+      : `No gamma-based target while price sits on the flip line (${fmtLevel(regime.zeroGamma)}).`;
 
   const warnings: PlaybookWarning[] = [];
   const spot = regime.spot;
@@ -336,7 +371,12 @@ export function buildPlaybook(
   if (!opts.feedLive)
     warnings.push({
       level: "skip",
-      text: "Stale data — outside RTH or the feed is not live. Treat levels as indicative only.",
+      text: "Sample data, not live market numbers. Do not rely on these levels.",
+    });
+  else if (opts.marketOpen === false)
+    warnings.push({
+      level: "caution",
+      text: "The market is closed. These levels come from the last session.",
     });
 
   if (regime.state === "NEUTRAL")
@@ -371,19 +411,25 @@ export function buildPlaybook(
   if (flow.signal === "ABOVE")
     warnings.push({
       level: "caution",
-      text: `Max-change GEX is building ABOVE spot (upward pull) — avoid shorts beneath it.`,
+      text: `Gamma is rising above price near ${fmtLevel(flow.focusStrike ?? spot)} — a stronger ceiling or magnet is forming. Shorting into it is riskier.`,
     });
   if (flow.signal === "BELOW")
     warnings.push({
       level: "caution",
-      text: `Max-change GEX is building BELOW spot (downward pull) — avoid longs above it.`,
+      text: `Gamma is rising below price near ${fmtLevel(flow.focusStrike ?? spot)} — a stronger floor is forming. Selling into it is riskier.`,
+    });
+
+  if (flow.signal === "DRAIN")
+    warnings.push({
+      level: "caution",
+      text: `Gamma is falling near ${fmtLevel(flow.focusStrike ?? spot)} — that level is weakening and may not hold.`,
     });
 
   return {
     bias: row.bias,
     favor: row.favor,
     avoid: row.avoid,
-    targets: row.targets,
+    targets,
     sizing,
     sizingTone,
     warnings,

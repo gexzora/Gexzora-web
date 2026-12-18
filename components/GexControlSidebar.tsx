@@ -81,6 +81,7 @@ export default function GexControlSidebar({
 }: GexControlSidebarProps) {
   const [volOpen, setVolOpen] = useState(true);
   const [oiOpen, setOiOpen] = useState(false);
+  const [maxChangeOpen, setMaxChangeOpen] = useState(true);
   const market = useMarketStatus();
   const marketOpen = market?.phase === "open";
   // null until mounted so SSR and first client render match (no hydration mismatch)
@@ -116,9 +117,12 @@ export default function GexControlSidebar({
   const volZG = payload?.majors.zeroGamma ?? liveSpot;
   const volCW = payload?.majors.callWall ?? liveSpot;
   const volPW = payload?.majors.putWall ?? liveSpot;
-  const netVol = activePoint
-    ? activePoint.netGexVol
-    : payload?.sumGexVol ?? 0;
+  const netVol =
+    isReplaying && payload
+      ? payload.sumGexVol
+      : activePoint
+        ? activePoint.netGexVol
+        : payload?.sumGexVol ?? 0;
 
   const oiCW = payload?.majors.majorPosOi ?? volCW;
   const oiPW = payload?.majors.majorNegOi ?? volPW;
@@ -465,6 +469,72 @@ export default function GexControlSidebar({
             )}
           </AnimatePresence>
         </div>
+
+        {/* MAX CHANGE GEX Accordion Section (1m / 5m / 10m / 15m / 30m) */}
+        {payload?.maxChange && (
+          <div className="border-t border-white/[0.08] pt-3 tabular-nums">
+            <button
+              type="button"
+              onClick={() => setMaxChangeOpen((v) => !v)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <span className="text-xs font-bold text-white">max change gex</span>
+              {maxChangeOpen ? (
+                <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              )}
+            </button>
+
+            <AnimatePresence initial={false}>
+              {maxChangeOpen && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-2 space-y-1.5 border-t border-white/[0.06] pt-2">
+                    {(
+                      [
+                        { label: "1 min", pair: payload.maxChange.one },
+                        { label: "5 min", pair: payload.maxChange.five },
+                        { label: "10 min", pair: payload.maxChange.ten },
+                        { label: "15 min", pair: payload.maxChange.fifteen },
+                        { label: "30 min", pair: payload.maxChange.thirty },
+                      ] as const
+                    ).map(({ label, pair }) => {
+                      const [rawStrike, val] = pair;
+                      const isPos = val >= 0;
+                      const tone = isPos ? "text-emerald-400" : "text-rose-400";
+                      const strikeLabel =
+                        showFuturesOverlay && payload?.futures
+                          ? conv(rawStrike).toFixed(2)
+                          : Number.isInteger(rawStrike)
+                            ? String(rawStrike)
+                            : rawStrike.toFixed(2);
+                      return (
+                        <div
+                          key={label}
+                          className="grid grid-cols-12 items-center text-[11px]"
+                        >
+                          <span className="col-span-4 text-sky-400">{label}</span>
+                          <span className={`col-span-3 text-center font-semibold ${tone}`}>
+                            {strikeLabel}
+                          </span>
+                          <span className={`col-span-5 text-right font-semibold ${tone}`}>
+                            {formatCompactNumber(val)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
 
       {/* Bottom Compact Replay Launcher (opens draggable FloatingReplayBar) */}

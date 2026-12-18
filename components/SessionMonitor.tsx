@@ -30,11 +30,13 @@ import { ThemeToggleButton } from "./ThemeProvider";
 import { downloadLevelShareCard, playLevelChime } from "@/lib/level-share-card";
 import { PlaybookSection } from "./MonitorPlaybook";
 import {
+  type MonitorModel,
   FLOW_MEANING,
   buildMonitorModel,
   buildPlainSummary,
   buildPlaybook,
   fmtLevel,
+  RULES,
   type Conviction,
   type FlowSignal,
   type RegimeState,
@@ -50,7 +52,7 @@ const SCENARIOS: { id: ScenarioId; title: string; sub: string }[] = [
   {
     id: "breakout",
     title: "Breakout tell",
-    sub: "Gamma building ABOVE — don't short the wall",
+    sub: "Gamma rising ABOVE — don't short the wall",
   },
 ];
 
@@ -94,13 +96,18 @@ const FLOW_STYLE: Record<
     icon: <Diamond className="h-4 w-4 fill-current" />,
   },
   ABOVE: {
-    label: "BUILD ABOVE",
+    label: "RISING ABOVE",
     cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
     icon: <TrendingUp className="h-4 w-4" />,
   },
   BELOW: {
-    label: "BUILD BELOW",
+    label: "RISING BELOW",
     cls: "border-rose-400/40 bg-rose-400/10 text-rose-300",
+    icon: <TrendingDown className="h-4 w-4" />,
+  },
+  DRAIN: {
+    label: "FALLING",
+    cls: "border-amber-400/40 bg-amber-400/10 text-amber-300",
     icon: <TrendingDown className="h-4 w-4" />,
   },
   QUIET: {
@@ -123,6 +130,51 @@ const signed = (n: number, digits = 0) =>
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}`;
+
+/** A new label must last this long before the page switches to it. */
+const HOLD_MS = 15_000;
+
+/**
+ * Numbers update live, but the words (regime, flow signal, scenario) only change
+ * after the new reading has held for HOLD_MS, so they do not flip every second.
+ */
+function useSteadyModel(model: MonitorModel | null, resetKey: string) {
+  const held = useRef<{
+    key: string;
+    reset: string;
+    shown: MonitorModel;
+    pending: { key: string; since: number } | null;
+  } | null>(null);
+
+  if (!model) return null;
+  const keyOf = (m: MonitorModel) =>
+    [m.regime.state, m.regime.conviction, m.flow.signal, m.flow.focusStrike, m.scenario].join("|");
+  const now = Date.now();
+  const key = keyOf(model);
+  const h = held.current;
+
+  if (!h || h.reset !== resetKey) {
+    held.current = { key, reset: resetKey, shown: model, pending: null };
+    return model;
+  }
+  if (key === h.key) {
+    h.pending = null;
+    h.shown = model;
+    return model;
+  }
+  if (!h.pending || h.pending.key !== key) h.pending = { key, since: now };
+  if (now - h.pending.since >= HOLD_MS) {
+    held.current = { key, reset: resetKey, shown: model, pending: null };
+    return model;
+  }
+  const keep = h.shown;
+  return {
+    ...model,
+    regime: { ...model.regime, state: keep.regime.state, conviction: keep.regime.conviction, guidance: keep.regime.guidance },
+    flow: { ...model.flow, signal: keep.flow.signal, focusStrike: keep.flow.focusStrike, headline: keep.flow.headline },
+    scenario: keep.scenario,
+  };
+}
 
 const money = (n: number) =>
   `${n >= 0 ? "+" : "−"}$${formatCompactNumber(Math.abs(n))}`;
@@ -157,7 +209,8 @@ export default function SessionMonitor() {
   const [error, setError] = useState<string | null>(null);
   const [nowSec, setNowSec] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
-  const inFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const reqSeqRef = useRef(0);
 
   useEffect(() => {
     const sym = new URLSearchParams(window.location.search).get("ticker");
@@ -170,36 +223,59 @@ export default function SessionMonitor() {
     return () => clearInterval(t);
   }, []);
 
-  const load = useCallback(async () => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `/api/gex?ticker=${encodeURIComponent(ticker)}&pkg=classic&category=${category}`,
-        { cache: "no-store" }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Failed to load feed");
+  const load = useCallback(
+    async (opts?: { foreground?: boolean }) => {
+      const seq = ++reqSeqRef.current;
+      if (opts?.foreground) {
+        abortRef.current?.abort();
+        setLoading(true);
+      } else if (abortRef.current) {
+        // Background poll: skip if a fetch is already active
         return;
       }
-      setError(null);
-      setPayload(data.payload);
-      if (data.publicConfig?.tickers) setTickers(data.publicConfig.tickers);
-      if (data.publicConfig?.rthPollSeconds) {
-        setPollSec(Math.max(1, data.publicConfig.rthPollSeconds));
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      try {
+        const res = await fetch(
+          `/api/gex?ticker=${encodeURIComponent(ticker)}&pkg=classic&category=${category}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        const data = await res.json();
+        if (seq !== reqSeqRef.current) return;
+        if (!res.ok) {
+          setError(data.error || "Failed to load feed");
+          return;
+        }
+        setError(null);
+        setPayload(data.payload);
+        if (data.publicConfig?.tickers) setTickers(data.publicConfig.tickers);
+        if (data.publicConfig?.rthPollSeconds) {
+          setPollSec(Math.max(1, data.publicConfig.rthPollSeconds));
+        }
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        if (seq !== reqSeqRef.current) return;
+        setError(e instanceof Error ? e.message : "Network error");
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        if (seq === reqSeqRef.current) {
+          setLoading(false);
+        }
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Network error");
-    } finally {
-      inFlightRef.current = false;
-      setLoading(false);
-    }
-  }, [ticker, category]);
+    },
+    [ticker, category]
+  );
 
   useEffect(() => {
-    load();
+    load({ foreground: true });
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
   }, [load]);
 
   // Zero-delay 1s polling loop
@@ -229,12 +305,13 @@ export default function SessionMonitor() {
   );
   const symbol = applyFutures && futures ? futures.futuresSymbol : ticker;
 
-  const model = useMemo(
+  const rawModel = useMemo(
     () => (payload ? buildMonitorModel(payload, conv) : null),
     [payload, conv]
   );
+  const model = useSteadyModel(rawModel, `${ticker}|${category}|${useFutures}`);
 
-  const plain = useMemo(() => (model ? buildPlainSummary(model) : null), [model]);
+  const plain = model ? buildPlainSummary(model) : null;
 
   // Interleave spot / zero-gamma markers into the strike ladder by price
   const ladder = useMemo(() => {
@@ -291,9 +368,16 @@ export default function SessionMonitor() {
   }, []);
 
   const playbook = useMemo(
-    () => (model ? buildPlaybook(model, { feedLive: !!feedLive }) : null),
-    [model, feedLive]
+    () => (model ? buildPlaybook(model, { feedLive: !!feedLive, marketOpen: market ? market.phase === "open" : undefined }) : null),
+    [model, feedLive, market]
   );
+
+  const stale =
+    !!payload &&
+    feedLive &&
+    market?.phase === "open" &&
+    nowSec !== null &&
+    nowSec - payload.timestamp > 120;
 
   const clock =
     nowSec === null
@@ -316,14 +400,12 @@ export default function SessionMonitor() {
                   spot: fmtLevel(model.regime.spot),
                   zg: fmtLevel(model.regime.zeroGamma),
                   delta: signed(model.regime.delta),
-                  cw: fmtLevel(
-                    model.walls.find((w) => w.strongest && w.net >= 0)?.strike ??
-                      model.regime.spot
-                  ),
-                  pw: fmtLevel(
-                    model.walls.find((w) => w.strongest && w.net < 0)?.strike ??
-                      model.regime.spot
-                  ),
+                  cw: model.walls.find((w) => w.strongest && w.net >= 0)
+                    ? fmtLevel(model.walls.find((w) => w.strongest && w.net >= 0)!.strike)
+                    : "none in range",
+                  pw: model.walls.find((w) => w.strongest && w.net < 0)
+                    ? fmtLevel(model.walls.find((w) => w.strongest && w.net < 0)!.strike)
+                    : "none in range",
                   state: model.regime.state,
                   conviction: model.regime.conviction,
                   flow: model.flow.signal,
@@ -468,7 +550,7 @@ export default function SessionMonitor() {
 
             <button
               type="button"
-              onClick={load}
+              onClick={() => load({ foreground: true })}
               className="rounded-lg border border-white/10 bg-white/[0.03] p-1.5 text-slate-300 hover:text-white"
               title="Refresh now"
             >
@@ -578,6 +660,28 @@ export default function SessionMonitor() {
             )}
           </div>
         </div>
+
+        {payload && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+            <span className={feedLive ? "font-semibold text-emerald-300" : "font-semibold text-amber-300"}>
+              {feedLive ? "Live market data" : "Sample data"}
+            </span>
+            <span>
+              Data time{" "}
+              {formatClock(payload.timestamp, settings, {
+                seconds: true,
+                zoneName: true,
+              })}
+            </span>
+            <span>{model?.strikeCount ?? 0} strikes read</span>
+            {stale && (
+              <span className="font-semibold text-rose-300">
+                Data is {Math.round(((nowSec ?? 0) - payload.timestamp) / 60)} min old.
+                Press refresh.
+              </span>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-950/40 px-4 py-2.5 text-xs text-rose-200">
@@ -694,16 +798,32 @@ export default function SessionMonitor() {
                 >
                   {REGIME_STYLE[model.regime.state].text}
                 </span>
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                    CONVICTION_STYLE[model.regime.conviction]
-                  }`}
-                >
-                  {model.regime.conviction} conviction
-                </span>
+                {model.regime.state !== "NEUTRAL" && (
+                  <span
+                    title={`Based on distance from the flip line: HIGH from ${RULES.highPct * 100}%, MEDIUM from ${RULES.mediumPct * 100}%`}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                      CONVICTION_STYLE[model.regime.conviction]
+                    }`}
+                  >
+                    {model.regime.conviction} conviction
+                  </span>
+                )}
               </div>
 
-              <div className="mt-6 grid grid-cols-2 gap-y-5">
+              <p className="mt-4 text-sm text-slate-300">
+                Price is{" "}
+                <strong className="text-white">
+                  {fmtLevel(Math.abs(model.regime.delta))} pts (
+                  {(model.regime.deltaPct * 100).toFixed(2)}%)
+                </strong>{" "}
+                {model.regime.state === "NEUTRAL"
+                  ? "from the flip line, close enough to count as sitting on it."
+                  : model.regime.delta >= 0
+                  ? "above the flip line."
+                  : "below the flip line."}
+              </p>
+
+              <div className="mt-5 grid grid-cols-2 gap-y-5">
                 <Stat label="Spot" value={fmtLevel(model.regime.spot)} />
                 <Stat
                   label="Zero gamma"
@@ -730,7 +850,7 @@ export default function SessionMonitor() {
             </Card>
 
             {/* WALLS */}
-            <Card title="Walls — net dealer gamma">
+            <Card title={`Walls — net dealer gamma (${model.wallBasis})`}>
               <p className="-mt-2 mb-3 text-xs text-slate-500">
                 <span className="text-emerald-400">Green</span> = sticky ceiling
                 / support · <span className="text-rose-400">Red</span> = fast
@@ -779,7 +899,7 @@ export default function SessionMonitor() {
                       </span>
                       <div className="h-[9px] flex-1 overflow-hidden rounded-full bg-[#05070c]">
                         <div
-                          className="h-full rounded-full"
+                          className="h-full rounded-full transition-[width] duration-700 ease-out"
                           style={{
                             width: `${Math.max(3, w.magnitude * 100)}%`,
                             background: pos
@@ -802,7 +922,7 @@ export default function SessionMonitor() {
             </Card>
 
             {/* FLOW */}
-            <Card title="Flow — max change GEX">
+            <Card title="Flow — where gamma is changing">
               <div
                 className={`inline-flex w-fit items-center gap-2 rounded-xl border px-4 py-2 text-xl font-bold tracking-wide ${
                   FLOW_STYLE[model.flow.signal].cls
@@ -815,8 +935,10 @@ export default function SessionMonitor() {
                 {model.flow.headline}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {FLOW_MEANING[model.flow.signal]} Rows below track where fresh
-                gamma landed over 1m–30m windows.
+                {FLOW_MEANING[model.flow.signal]} Each row below is the strike
+                with the biggest gamma change in that time window.{" "}
+                <span className="text-emerald-400">+</span> = gamma rising,{" "}
+                <span className="text-rose-400">−</span> = gamma falling.
               </p>
 
               <div className="mt-auto space-y-2.5 pt-5">
@@ -836,7 +958,7 @@ export default function SessionMonitor() {
                     </span>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#05070c]">
                       <div
-                        className="h-full rounded-full"
+                        className="h-full rounded-full transition-[width] duration-700 ease-out"
                         style={{
                           width: `${Math.max(2, r.magnitude * 100)}%`,
                           background:
@@ -908,6 +1030,47 @@ export default function SessionMonitor() {
             <PlaybookSection playbook={playbook} />
           </div>
         )}
+        <details className="mt-4 rounded-2xl border border-white/[0.08] bg-[#090d16] px-5 py-4 text-sm text-slate-300">
+          <summary className="cursor-pointer text-sm font-semibold text-white">
+            How this page is calculated
+          </summary>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-slate-400">
+            <li>
+              <strong className="text-slate-200">Regime:</strong> price above the
+              flip line is POSITIVE, below is NEGATIVE. Within{" "}
+              {RULES.neutralPct * 100}% of the line it is NEUTRAL.
+            </li>
+            <li>
+              <strong className="text-slate-200">Conviction:</strong> HIGH when
+              price is {RULES.highPct * 100}% or more from the flip line, MEDIUM
+              from {RULES.mediumPct * 100}%, otherwise LOW. This is a simple
+              distance rule, not a probability.
+            </li>
+            <li>
+              <strong className="text-slate-200">Walls:</strong> the{" "}
+              {RULES.maxWalls} strikes with the largest net gamma within{" "}
+              {RULES.wallRangePct * 100}% of price, ranked by{" "}
+              {model?.wallBasis ?? "volume"}.
+            </li>
+            <li>
+              <strong className="text-slate-200">Flow:</strong> the strike with
+              the biggest change in gamma over the last 1, 5, 10, 15 and 30
+              minutes. Rising gamma near price is shown as PIN, RISING ABOVE or
+              RISING BELOW. If gamma is mostly falling it shows FALLING.
+            </li>
+            <li>
+              <strong className="text-slate-200">Steady labels:</strong> numbers
+              update live, but words such as the regime, the flow signal and the
+              highlighted scenario switch only after a new reading has held for{" "}
+              {HOLD_MS / 1000} seconds, so they do not flip every second.
+            </li>
+            <li>
+              <strong className="text-slate-200">Playbook lines</strong> (Bias,
+              Favor, Avoid) are general rules for each regime. The levels in
+              Targets and the distances are calculated from the numbers above.
+            </li>
+          </ul>
+        </details>
       </main>
     </div>
   );
@@ -1032,10 +1195,10 @@ function MonitorGuide({
             <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
               <strong className="text-white">Why this page exists:</strong>{" "}
               Instead of reading raw option chains, Gexzora Glimpz converts
-              dealer gamma positioning into three answers updated every{" "}
-              <strong className="text-sky-300">1 second</strong>: (1) is today
-              calm or fast, (2) where are the magnetic walls, and (3) where is
-              fresh money building right now.
+              dealer gamma positioning into three answers that refresh as new data{" "}
+              arrives: (1) is today
+              calm or fast, (2) where are the magnetic walls, and (3) where gamma is
+              rising or falling right now.
             </div>
 
             {example && (
@@ -1046,9 +1209,9 @@ function MonitorGuide({
                 Spot is <strong>{example.spot}</strong> vs Zero Gamma{" "}
                 <strong>{example.zg}</strong> (Δ {example.delta} pts) →{" "}
                 <strong>{example.state}</strong> regime with{" "}
-                <strong>{example.conviction}</strong> conviction. Strongest Call
-                ceiling is <strong>{example.cw}</strong>, Put floor is{" "}
-                <strong>{example.pw}</strong>, and Flow signal is{" "}
+                <strong>{example.conviction}</strong> conviction. Strongest positive-gamma
+                level (ceiling) is <strong>{example.cw}</strong>, strongest negative-gamma level is{" "}
+                <strong>{example.pw}</strong>, and the Flow signal is{" "}
                 <strong>{example.flow}</strong>.
               </div>
             )}
@@ -1078,7 +1241,7 @@ function MonitorGuide({
                 </li>
                 <li>
                   Confirm <strong className="text-white">Flow</strong> (PIN vs
-                  BUILD ABOVE / BELOW) and follow the highlighted Playbook card.
+                  RISING ABOVE / BELOW / FALLING) and follow the highlighted Playbook card.
                 </li>
               </ol>
             </div>
@@ -1121,16 +1284,17 @@ function MonitorGuide({
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-300">
                 <li>
                   <strong className="text-emerald-300">HIGH conviction:</strong>{" "}
-                  Spot is well clear of Zero Gamma — regime behavior is reliable.
+                  Spot is 0.4% or more away from Zero Gamma. Regime behavior is usually clearer.
                 </li>
                 <li>
                   <strong className="text-amber-300">MEDIUM conviction:</strong>{" "}
-                  Moderate buffer; watch walls closely.
+                  Between 0.15% and 0.4% away. Watch walls closely.
                 </li>
                 <li>
                   <strong className="text-slate-300">LOW / NEUTRAL:</strong>{" "}
-                  Spot is sitting near the flip line — chop or sudden whipsaws
-                  are common, so size down or wait.
+                  Under 0.15% away is LOW. Under 0.1% is NEUTRAL, price is on the
+                  flip line and the page says wait. These cut-offs are simple
+                  distance rules, not probabilities.
                 </li>
               </ul>
             </div>
@@ -1173,26 +1337,31 @@ function MonitorGuide({
 
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
               <h3 className="font-bold text-white">
-                Flow Signals (Max-Change Lookbacks)
+                Flow signals (biggest gamma change, last 1–30 min)
               </h3>
               <ul className="mt-2 space-y-2 text-xs">
                 <li>
-                  <strong className="text-amber-300">PIN:</strong> Fresh gamma
-                  across 1m–30m is stacking right near Spot — expect price to get
-                  pinned/magnetized.
+                  <strong className="text-amber-300">PIN:</strong> Gamma is
+                  rising right near Spot, so price tends to get pulled toward
+                  that level.
                 </li>
                 <li>
-                  <strong className="text-emerald-300">BUILD ABOVE:</strong> New
-                  call gamma is expanding above Spot — upside magnet / breakout
-                  target (don&apos;t short blindly into the wall).
+                  <strong className="text-emerald-300">RISING ABOVE:</strong>{" "}
+                  Gamma is rising at a strike above Spot. That level is getting
+                  stronger and can act as a ceiling or target.
                 </li>
                 <li>
-                  <strong className="text-rose-300">BUILD BELOW:</strong> Fresh
-                  negative/put gamma is stacking below Spot — downside pull risk.
+                  <strong className="text-emerald-300">RISING BELOW:</strong>{" "}
+                  Gamma is rising at a strike below Spot. That level is getting
+                  stronger and can act as a floor.
                 </li>
                 <li>
-                  <strong className="text-slate-300">QUIET:</strong> Minimal
-                  intraday change in gamma positioning.
+                  <strong className="text-amber-300">FALLING:</strong> Gamma is
+                  mostly falling near that strike, so the level is weakening.
+                </li>
+                <li>
+                  <strong className="text-slate-300">QUIET:</strong> Little
+                  change in gamma over the last 30 minutes.
                 </li>
               </ul>
             </div>
@@ -1228,11 +1397,11 @@ function MonitorGuide({
               <strong className="text-white">
                 0DTE vs 1DTE vs Full &amp; Futures Conversion:
               </strong>{" "}
-              Use <strong className="text-sky-300">0DTE</strong> for intraday
-              scalping, <strong className="text-sky-300">1DTE</strong> after 2:30
-              PM ET when next-day flows dominate, and{" "}
-              <strong className="text-sky-300">Full</strong> for multi-day swing
-              walls. Click <strong className="text-cyan-300">Conv</strong> in the
+              <strong className="text-sky-300">0DTE</strong> uses options that
+              expire today, <strong className="text-sky-300">1DTE</strong> uses
+              tomorrow&apos;s expiry, and{" "}
+              <strong className="text-sky-300">Full</strong> includes every
+              expiry, which shows longer-term walls. Click <strong className="text-cyan-300">Conv</strong> in the
               top bar to translate SPX/QQQ cash levels directly to ES/NQ futures.
             </div>
           </div>

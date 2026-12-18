@@ -681,6 +681,16 @@ export async function getGexData(
     };
   }
 
+const DEFAULT_FUTURES_FORMULA: Record<
+  string,
+  { contract: string; multiplier: number; additive: number }
+> = {
+  SPX: { contract: "ES", multiplier: 1, additive: 5.01 },
+  SPY: { contract: "ES", multiplier: 10, additive: 5.01 },
+  NDX: { contract: "NQ", multiplier: 1, additive: 23.24 },
+  QQQ: { contract: "NQ", multiplier: 40, additive: 23.24 },
+};
+
   let futures: FuturesConversion | undefined;
   if (targetFuture && convKey) {
     let convFormula = cachedConv;
@@ -693,6 +703,15 @@ export async function getGexData(
         additive: toNum(convRes.data.additive, 0),
       };
       futuresConvCache.set(convKey, convFormula);
+    } else if (!convFormula && DEFAULT_FUTURES_FORMULA[upperTicker]) {
+      const fb = DEFAULT_FUTURES_FORMULA[upperTicker];
+      convFormula = {
+        expiresAt: now + 60_000,
+        updatedAt: now,
+        contract: fb.contract,
+        multiplier: fb.multiplier,
+        additive: fb.additive,
+      };
     }
 
     if (convFormula) {

@@ -26,6 +26,7 @@ interface FloatingReplayBarProps {
   onTogglePlay: () => void;
   onCycleSpeed: () => void;
   onJumpLive: () => void;
+  onJumpLast30m?: () => void;
 }
 
 export default function FloatingReplayBar({
@@ -41,6 +42,7 @@ export default function FloatingReplayBar({
   onTogglePlay,
   onCycleSpeed,
   onJumpLive,
+  onJumpLast30m,
 }: FloatingReplayBarProps) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -206,6 +208,17 @@ export default function FloatingReplayBar({
         >
           <SkipBack className="h-3.5 w-3.5" />
         </button>
+        {onJumpLast30m && (
+          <button
+            type="button"
+            disabled={totalFrames < 2}
+            onClick={onJumpLast30m}
+            title="Jump to Last 30 Minutes"
+            className="rounded border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-35"
+          >
+            30m
+          </button>
+        )}
         <button
           type="button"
           disabled={totalFrames < 2 || activeFrameIdx <= 0}

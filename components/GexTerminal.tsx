@@ -457,27 +457,42 @@ export default function GexTerminal({
     [historyDate, dateRecords]
   );
 
-  // In historical mode, swap the live feed for the recorded session (same shape)
+  // In historical mode or live-session replay, derive the exact frame's strikes, Volume/OI & majors
   const payload: GexTerminalPayload | null = useMemo(() => {
     if (!livePayload) return null;
-    if (!historySession) return livePayload;
-    const { points, frames } = historySession;
-    const idx =
-      replayIndex !== null
-        ? Math.max(0, Math.min(points.length - 1, replayIndex))
-        : points.length - 1;
-    const frame = frames[idx];
-    return {
-      ...livePayload,
-      source: "DEMO_SIMULATED" as const,
-      spot: frame ? frame.spot : livePayload.spot,
-      sumGexVol: frame ? frame.sumGexVol : 0,
-      sumGexOi: frame ? frame.sumGexOi : 0,
-      majors: frame ? majorsFromSnapshot(frame) : livePayload.majors,
-      strikes: frame ? strikesFromSnapshot(frame) : [],
-      intradayFlow: points,
-      futures: livePayload.futures,
-    };
+    if (historySession) {
+      const { points, frames } = historySession;
+      const idx =
+        replayIndex !== null
+          ? Math.max(0, Math.min(points.length - 1, replayIndex))
+          : points.length - 1;
+      const frame = frames[idx];
+      return {
+        ...livePayload,
+        source: "DEMO_SIMULATED" as const,
+        spot: frame ? frame.spot : livePayload.spot,
+        sumGexVol: frame ? frame.sumGexVol : 0,
+        sumGexOi: frame ? frame.sumGexOi : 0,
+        majors: frame ? majorsFromSnapshot(frame) : livePayload.majors,
+        strikes: frame ? strikesFromSnapshot(frame) : [],
+        intradayFlow: points,
+        futures: livePayload.futures,
+      };
+    }
+
+    // Live-session replay: only the price moves. Volume, OI and the walls stay at
+    // the latest real reading, because past strike data is not recorded for this
+    // session. (They used to be scaled artificially, which showed invented values.)
+    if (replayIndex !== null && livePayload.intradayFlow?.length) {
+      const points = livePayload.intradayFlow;
+      const idx = Math.max(0, Math.min(points.length - 1, replayIndex));
+      if (idx < points.length - 1) {
+        const pt = points[idx];
+        return { ...livePayload, spot: pt.close ?? pt.spot };
+      }
+    }
+
+    return livePayload;
   }, [livePayload, historySession, replayIndex]);
 
   const handleChangeHistoryDate = (d: string | null) => {
@@ -551,6 +566,22 @@ export default function GexTerminal({
   const handleJumpLive = () => {
     setIsPlaying(false);
     setReplayIndex(null);
+  };
+
+  const handleJumpLast30m = () => {
+    const pts = payload?.intradayFlow || [];
+    if (pts.length < 2) return;
+    const lastTs = pts[pts.length - 1].timestamp;
+    const targetTs = lastTs - 30 * 60;
+    let bestIdx = Math.max(0, pts.length - 16);
+    for (let i = pts.length - 1; i >= 0; i--) {
+      if (pts[i].timestamp <= targetTs) {
+        bestIdx = i;
+        break;
+      }
+    }
+    setIsPlaying(false);
+    setReplayIndex(bestIdx);
   };
 
   const handleCycleSpeed = () => {
@@ -1725,6 +1756,7 @@ export default function GexTerminal({
         onTogglePlay={handleTogglePlay}
         onCycleSpeed={handleCycleSpeed}
         onJumpLive={handleJumpLive}
+        onJumpLast30m={handleJumpLast30m}
       />
     </div>
   );

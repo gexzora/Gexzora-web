@@ -784,6 +784,11 @@ export default function UnifiedGexCanvas({
               REPLAY {replayIndex + 1}/{points.length}
             </span>
           )}
+          {replayIndex !== null && !historyDate && (
+            <span className="text-[10px] text-slate-400">
+              Price replays. Bars and levels stay at the latest reading.
+            </span>
+          )}
         </div>
 
         <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] text-slate-500">
